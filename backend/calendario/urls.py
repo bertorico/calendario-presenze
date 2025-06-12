@@ -9,4 +9,5 @@ urlpatterns = [
     path('attendance/add/', views.AttendanceCreateView.as_view(), name='attendance_add'),
     path('events/', views.EventListView.as_view(), name='event_list'),
     path('events/add/', views.EventCreateView.as_view(), name='event_add'),
+    path('calendar/', views.CalendarView.as_view(), name='calendar_month'),
 ]

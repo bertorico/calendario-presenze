@@ -1,0 +1,50 @@
+.
+├── backend
+│  ├── app
+│  │  ├── __init__.py
+│  │  ├── asgi.py
+│  │  ├── settings.py
+│  │  ├── urls.py
+│  │  └── wsgi.py
+│  ├── calendario
+│  │  ├── __init__.py
+│  │  ├── admin.py
+│  │  ├── apps.py
+│  │  ├── migrations
+│  │  ├── models.py
+│  │  ├── templetags
+│  │  ├── tests.py
+│  │  ├── urls.py
+│  │  └── views.py
+│  ├── db.sqlite3
+│  ├── Dockerfile
+│  ├── entrypoint.sh
+│  ├── manage.py
+│  ├── media
+│  ├── requirements.txt
+│  ├── static
+│  │  └── style.css
+│  ├── staticfiles
+│  │  ├── admin
+│  │  ├── staticfiles.json
+│  │  ├── style.css
+│  │  └── style.d41d8cd98f00.css
+│  └── templates
+│     ├── attendance_form.html
+│     ├── attendance_list.html
+│     ├── calendar_month.html
+│     ├── event_form.html
+│     ├── event_list.html
+│     └── main
+├── docker-compose.yaml
+├── pgadmin-data
+├── postgres_calendario_data
+│  └── <Permission denied (os error 13)>
+├── start-project
+│  ├── app
+│  │  ├── settings.py
+│  │  └── urls.py
+│  └── calendario
+│     ├── urls.py
+│     └── views.py
+└── tree.txt

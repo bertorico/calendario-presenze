@@ -1,0 +1,40 @@
+{% extends 'main/base.html' %}
+{% block title %}Calendario Mensile{% endblock %}
+{% load static calendar_tags %}
+{% block content %}
+
+<h1>Calendario {{ month }} / {{ year }}</h1>
+
+<nav class="mb-3">
+  <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
+  <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary float-end">Mese successivo &raquo;</a>
+</nav>
+
+<table class="table table-bordered text-center">
+  <thead>
+    <tr>
+      {% for wd in weekdays %}
+        <th>{{ wd }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for week in month_days %}
+      <tr>
+        {% for day in week %}
+          <td class="{% if day.month != month %}bg-light text-muted{% endif %}" style="height:100px; vertical-align: top;">
+            <div>{{ day.day }}</div>
+            <!-- link per registrare presenza -->
+            {% if day.month == month %}
+              <a href="{% url 'attendance_add' %}?date={{ day }}" class="btn btn-sm btn-success mt-1">+</a>
+              <!-- eventualmente qui potresti mostrare il numero di presenze già registrate: -->
+                   <span class="badge bg-primary">{{ day|attendance_count }}</span> 
+            {% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}
