@@ -42,7 +42,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'calendario.apps.CalendarioConfig'
+    'widget_tweaks',
+    'calendario.apps.CalendarioConfig',
 ]
 
 MIDDLEWARE = [

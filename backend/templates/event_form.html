@@ -1,0 +1,27 @@
+{% extends 'main/base.html' %}
+{% block title %}Crea Evento{% endblock %}
+{% load widget_tweaks %}
+{% load static %}
+{% block content %}
+<h1>Nuovo Evento</h1>
+<form method="post">{% csrf_token %}
+  <div class="mb-3">
+    <label for="id_title" class="form-label">Titolo</label>
+    {{ form.title|add_class:"form-control" }}
+  </div>
+  <div class="mb-3">
+    <label for="id_start" class="form-label">Data e Ora Inizio</label>
+    {{ form.start|add_class:"form-control" }}
+  </div>
+  <div class="mb-3">
+    <label for="id_end" class="form-label">Data e Ora Fine</label>
+    {{ form.end|add_class:"form-control" }}
+  </div>
+  <div class="mb-3">
+    <label for="id_description" class="form-label">Descrizione</label>
+    {{ form.description|add_class:"form-control" }}
+  </div>
+  <button type="submit" class="btn btn-success">Salva</button>
+  <a href="{% url 'event_list' %}" class="btn btn-secondary">Annulla</a>
+</form>
+{% endblock %}
