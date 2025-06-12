@@ -1,0 +1,46 @@
+# Bytecode Python
+__pycache__/
+*.py[cod]
+
+# Migrazioni Django (solo se le rigeneri ogni volta, altrimenti vanno versionate!)
+calendario/migrations/
+!calendario/migrations/__init__.py
+
+# Cache compilatori Python
+*.pyo
+*.pyd
+
+# Configurazioni temporanee o di sistema
+*.swp
+*.bak
+*.tmp
+*~
+
+#postres
+postgres_calendario_data/
+
+
+# Editor
+.vscode/
+.idea/
+
+# Ambiente virtuale Python
+# venv/
+# .env/
+
+# File temporanei o di test
+*.log
+*.db
+*.sqlite3
+*.csv
+
+# Static e media (se generati da collectstatic)
+staticfiles/
+# media/
+
+pgadmin-data/
+cloudbeaver/
+
+# Docker
+*.pid
+docker-compose.override.yml

@@ -1,0 +1,55 @@
+services:
+  web:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: calendario-backend
+    networks:
+      default:
+        aliases:
+          - backend    
+    command: ./entrypoint.sh
+    volumes:
+      - ./backend:/app
+      - ./backend/media:/app/media
+    ports:
+      - "8050:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+
+
+  db:
+    image: postgres:14
+    container_name: calendario-db
+    restart: always
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - ./postgres_calendario_data:/var/lib/postgresql/data
+
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    user: "5050:5050"
+    ports:
+      - 5050:80
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+    depends_on:
+      - db
+    volumes:
+      - ./pgadmin-data/:/var/lib/pgadmin/
+    networks:
+      default:
+        aliases:
+          - backend
+
+
