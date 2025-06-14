@@ -1,110 +1,115 @@
-{% extends 'main/base.html' %}
-{% block title %}Calendario Mensile{% endblock %}
-{% load static calendar_tags %}
-{% block content %}
-<div style="margin-left: -250px;">
-  <h1>Calendario {{ month }} / {{ year }}</h1>
+  {% extends 'main/base.html' %}
+  {% block title %}Calendario Mensile{% endblock %}
+  {% load static calendar_tags %}
+  {% block content %}
+  <div style="margin-left: -250px;">
+    <h1>Calendario {{ month }} / {{ year }}</h1>
 
-  <nav class="mb-3">
-    <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
-    <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary float-end">Mese successivo &raquo;</a>
-  </nav>
+    <nav class="mb-3">
+      <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
+      <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary float-end">Mese successivo &raquo;</a>
+    </nav>
 
-  <table class="table table-bordered text-center calendar-table">
-    <thead>
-      <tr>
-        {% for wd in weekdays %}
-          <th>{{ wd }}</th>
-        {% endfor %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for week in month_days %}
+    <table class="table table-bordered text-center calendar-table">
+      <thead>
         <tr>
-          {% for day in week %}
-            <td class="{% if day.month != month %} bg-dark text-muted {% endif %} bg-dark">
-              
-              
-              <div style="display: flex; flex-direction: row; justify-content: space-around;">
-                
-              
-
-
-                <a href="{% url 'permesso_inserimento' %}?data={{ day|date:'Y-m-d' }}"
-                  class="btn btn-sm btn-outline-info"
-                  title="Nuovo permesso">+
-                </a>
-
-
-                <a style="margin-left: -50px;"> <strong style="margin-left: -25px;">{{ day.day }}</strong> </a>
-
-              </div>
-
-
-
-
-              {% with holidays|dict_get:day as fest_name %}
-                {% if fest_name %}
-                  <div class="text-danger small mt-2">{{ fest_name }}</div>
-                {% endif %}
-
-
-
-                <div class="d-flex gap-1 justify-content-between">
-                  <!-- COLONNA PERMESSI -->
-                  <div class="text-start small" style="width: 49%;">
-                    {% with permessi_per_giorno|dict_get:day as permessi %}
-                      {% if permessi %}
-                        <strong>Permessi:</strong>
-                        {% for permesso in permessi %}
-                          <div class="mb-1">
-                            <a href="{% url 'permesso_modifica' permesso.id %}" class="badge bg-info text-dark text-decoration-none w-100 d-block">
-                              {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
-                              Da {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours }}h
-                            </a>
-                          </div>
-                        {% endfor %}
-                      {% endif %}
-                    {% endwith %}
-                  </div>
-
-
-
-
-                  <!-- COLONNA SMART WORKING -->
-                  <div class="text-start small" style="width: 49%;">
-                    {% if not holidays|dict_get:day %}
-                      {% with smartworking_per_day|dict_get:day as sw_list %}
-                        {% if sw_list %}
-                          <strong style="font-size: smaller;">Smart Working:</strong>
-                          {% for sw, turno in sw_list %}
-                            <div class="mb-1">
-                              <a href="#" class="badge bg-primary text-dark text-decoration-none w-100 d-block">
-                                {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->
-                                
-                                  {% if turno != "full" %}
-                                    <small>({{ turno }})</small>
-                                  {% endif %}                                
-
-                              </a>
-                            </div>
-                          {% endfor %}
-                        {% endif %}
-                      {% endwith %}
-                    {% endif %}
-                  </div>
-
-
-
-
-
-                </div>
-              {% endwith %}
-            </td>
+          {% for wd in weekdays %}
+            <th>{{ wd }}</th>
           {% endfor %}
         </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endblock %}
+      </thead>
+      <tbody>
+        {% for week in month_days %}
+          <tr>
+            {% for day in week %}
+              {% if day.weekday < 5 %}
+                <td class="{% if day.month != month %} bg-light text-muted {% endif %} bg-dark">
+                  
+                  
+                  <div style="display: flex; flex-direction: row; justify-content: space-around;">
+                    
+                  
+
+
+                    <a href="{% url 'permesso_inserimento' %}?data={{ day|date:'Y-m-d' }}"
+                      class="btn btn-sm btn-outline-info"
+                      title="Nuovo permesso">+
+                    </a>
+
+                    
+
+                    <a style="margin-left: -50px;"> <strong style="margin-left: -25px;">{{ day.day }}</strong> </a>
+
+                  </div>
+
+
+
+
+                  {% with holidays|dict_get:day as fest_name %}
+                    {% if fest_name %}
+                      <div class="text-danger small mt-2">{{ fest_name }}</div>
+                    {% endif %}
+
+
+
+                    <div class="d-flex gap-1 justify-content-between">
+                      <!-- COLONNA PERMESSI -->
+                      <div class="text-start small" style="width: 49%;">
+                        {% with permessi_per_giorno|dict_get:day as permessi %}
+                          {% if permessi %}
+                            <strong>Permessi:</strong>
+                            {% for permesso in permessi %}
+                              <div class="mb-1">
+                                <a href="{% url 'permesso_modifica' permesso.id %}" class="badge bg-info text-dark text-decoration-none w-100 d-block">
+                                  {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
+                                  Da {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours }}h
+                                </a>
+                              </div>
+                            {% endfor %}
+                          {% endif %}
+                        {% endwith %}
+                      </div>
+
+
+
+
+                      <!-- COLONNA SMART WORKING -->
+                      <div class="text-start small" style="width: 49%;">
+                        {% if not holidays|dict_get:day %}
+                          {% with smartworking_per_day|dict_get:day as sw_list %}
+                            {% if sw_list %}
+                              <strong style="font-size: smaller;">Smart Working:</strong>
+                              {% for sw, turno in sw_list %}
+                                <div class="mb-1">
+                                  <a href="#" class="badge bg-primary text-dark text-decoration-none w-100 d-block">
+                                    {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->
+                                    
+                                      {% if turno != "full" %}
+                                        <small>({{ turno }})</small>
+                                      {% endif %}                                
+
+                                  </a>
+                                </div>
+                              {% endfor %}
+                            {% endif %}
+                          {% endwith %}
+                        {% endif %}
+                      </div>
+
+
+
+
+
+                    </div>
+                  {% endwith %}
+                </td>
+              {% endif %}
+
+
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endblock %}

@@ -8,7 +8,7 @@ from .models import *
 from collections import defaultdict
 
 
-WEEKDAYS = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"]
+WEEKDAYS = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì"]
 
 
 
