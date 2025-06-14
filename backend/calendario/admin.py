@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Employee
+from .models import *
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
@@ -8,3 +8,7 @@ class EmployeeAdmin(admin.ModelAdmin):
 
 
 
+
+admin.site.register(PermessiRichiesta)
+admin.site.register(SmartWorkingSchedule)
+admin.site.register(SmartWorkingChange)

@@ -1,0 +1,16 @@
+{% extends 'main/base.html' %}
+{% load widget_tweaks %}
+{% block content %}
+  <h1>Modifica Permesso</h1>
+  <form method="post">{% csrf_token %}
+    {{ form.media }}
+    {% for field in form %}
+      <div class="mb-3">
+        <label>{{ field.label }}</label>
+        {{ field|add_class:"form-control" }}
+      </div>
+    {% endfor %}
+    <button class="btn btn-success">Salva</button>
+    <a href="{% url 'permesso_elimina' object.pk %}" class="btn btn-danger float-end">Elimina</a>
+  </form>
+{% endblock %}

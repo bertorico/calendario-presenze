@@ -43,3 +43,65 @@ class PermessiRichiesta(models.Model):
         end   = datetime.combine(self.date, self.ora_fine)
         self.hours = round((end - start).total_seconds() / 3600, 2)
         super().save(*args, **kwargs)
+
+
+
+
+
+
+
+class SmartWorkingSchedule(models.Model):
+    employee = models.OneToOneField(Employee, on_delete=models.CASCADE)
+
+    MON = "mon"
+    TUE = "tue"
+    WED = "wed"
+    THU = "thu"
+    FRI = "fri"
+
+    GIORNI = [(MON, "Lunedì"), (TUE, "Martedì"), (WED, "Mercoledì"), (THU, "Giovedì"), (FRI, "Venerdì")]
+    TURNI  = [("none", "Nessuno"), ("am", "Mattina"), ("pm", "Pomeriggio"), ("full", "Tutto il giorno")]
+
+    lunedì    = models.CharField(max_length=5, choices=TURNI, default="none")
+    martedì   = models.CharField(max_length=5, choices=TURNI, default="none")
+    mercoledì = models.CharField(max_length=5, choices=TURNI, default="none")
+    giovedì   = models.CharField(max_length=5, choices=TURNI, default="none")
+    venerdì   = models.CharField(max_length=5, choices=TURNI, default="none")
+
+    def __str__(self):
+        attivi = []
+        for giorno, nome in zip(
+            [self.lunedì, self.martedì, self.mercoledì, self.giovedì, self.venerdì],
+            ["Lun", "Mar", "Mer", "Gio", "Ven"]
+        ):
+            if giorno != "none":
+                attivi.append(f"{nome} ({giorno})")
+        return f"{self.employee} – {', '.join(attivi)}"
+
+    def turno_giorno(self, giorno):
+        idx = giorno.weekday()
+        if idx > 4:
+            return "none"
+        return [
+            self.lunedì,
+            self.martedì,
+            self.mercoledì,
+            self.giovedì,
+            self.venerdì
+        ][idx]
+
+
+
+
+class SmartWorkingChange(models.Model):
+    TIPO = [("none", "Presente"), ("am", "Mattina"), ("pm", "Pomeriggio"), ("full", "Tutto il giorno")]
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    date = models.DateField()
+    smartworking = models.CharField(max_length=5, choices=TIPO, default="none")
+
+    class Meta:
+        unique_together = ('employee', 'date')
+
+    def __str__(self):
+        return f"{self.employee} – {self.get_smartworking_display()} il {self.date}"

@@ -1,0 +1,9 @@
+{% extends 'main/base.html' %}
+{% block content %}
+  <h1>Elimina Permesso</h1>
+  <p>Sei sicuro di voler eliminare il permesso di <strong>{{ object.employee }}</strong> del giorno <strong>{{ object.date }}</strong>?</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn btn-danger">Sì, elimina</button>
+    <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
+  </form>
+{% endblock %}

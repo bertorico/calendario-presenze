@@ -5,6 +5,7 @@ import calendar
 from datetime import date, timedelta
 from django.urls import reverse_lazy
 from .models import *
+from collections import defaultdict
 
 
 WEEKDAYS = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"]
@@ -33,6 +34,31 @@ class CalendarView(TemplateView):
         for p in permessi:
             permessi_per_giorno.setdefault(p.date, []).append(p)
 
+        schedules = {s.employee_id: s for s in SmartWorkingSchedule.objects.select_related('employee')}
+        changes = SmartWorkingChange.objects.filter(date__year=year, date__month=month)
+        change_map = {(c.employee_id, c.date): c.smartworking for c in changes}
+
+        smartworking_per_day = defaultdict(list)
+        employees = Employee.objects.select_related('user')
+
+        for emp in employees:
+            sched = schedules.get(emp.id)
+            for week in month_days:
+                for day in week:
+                    if day.month != month:
+                        continue
+                    override = change_map.get((emp.id, day))
+                    if override and override != "none":
+                        smartworking_per_day[day].append((emp, override))
+                    elif sched:
+                        turno = sched.turno_giorno(day)
+                        if turno != "none":
+                            smartworking_per_day[day].append((emp, turno))
+
+
+        ctx["smartworking_per_day"] = smartworking_per_day        
+
+
         ctx.update({
             'month_days': month_days,
             'year': year,
@@ -59,3 +85,23 @@ class PermessiListaView(ListView):
     model         = PermessiRichiesta
     template_name = 'permessi_lista.html'
     paginate_by   = 20
+
+
+from django.views.generic import UpdateView, DeleteView
+from django.urls import reverse
+
+class PermessoUpdateView(UpdateView):
+    model = PermessiRichiesta
+    fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
+    template_name = 'permessi_modifica.html'
+
+    def get_success_url(self):
+        return reverse('calendar_month')
+
+
+class PermessoDeleteView(DeleteView):
+    model = PermessiRichiesta
+    template_name = 'permessi_conferma_elimina.html'
+
+    def get_success_url(self):
+        return reverse('calendar_month')
