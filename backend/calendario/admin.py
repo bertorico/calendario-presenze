@@ -12,3 +12,4 @@ class EmployeeAdmin(admin.ModelAdmin):
 admin.site.register(PermessiRichiesta)
 admin.site.register(SmartWorkingSchedule)
 admin.site.register(SmartWorkingChange)
+admin.site.register(Festivita)

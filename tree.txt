@@ -44,8 +44,10 @@
 │  └── templates
 │     ├── calendar_month.html
 │     ├── main
+│     ├── permessi_conferma_elimina.html
 │     ├── permessi_inserimento.html
-│     └── permessi_lista.html
+│     ├── permessi_lista.html
+│     └── permessi_modifica.html
 ├── docker-compose.yaml
 ├── pgadmin-data
 │  ├── azurecredentialcache

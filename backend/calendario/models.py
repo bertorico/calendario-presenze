@@ -105,3 +105,21 @@ class SmartWorkingChange(models.Model):
 
     def __str__(self):
         return f"{self.employee} – {self.get_smartworking_display()} il {self.date}"
+
+
+
+
+
+class Festivita(models.Model):
+    nome = models.CharField(max_length=100)
+    data = models.DateField()
+    ricorrente = models.BooleanField(default=True, help_text="Ripeti ogni anno (es. Natale)")
+
+    class Meta:
+        verbose_name_plural = "Festività"
+        ordering = ['data']
+
+    def __str__(self):
+        if self.ricorrente:
+            return f"{self.nome} – {self.data.strftime('%d/%m')} (ricorrente)"
+        return f"{self.nome} – {self.data.strftime('%d/%m/%Y')}"

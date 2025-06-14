@@ -59,6 +59,26 @@ class CalendarView(TemplateView):
         ctx["smartworking_per_day"] = smartworking_per_day        
 
 
+
+        ## Festività
+        festivita = Festivita.objects.all()
+        holidays_dict = {}
+
+        for fest in festivita:
+            if fest.ricorrente:
+                d = date(year, fest.data.month, fest.data.day)
+            elif fest.data.year == year:
+                d = fest.data
+            else:
+                continue
+            holidays_dict[d] = fest.nome
+
+        ctx["holidays"] = holidays_dict  # ⬅️ importante: ora è un dict!
+     
+        ## --------------------s  
+
+
+
         ctx.update({
             'month_days': month_days,
             'year': year,
@@ -75,10 +95,20 @@ class CalendarView(TemplateView):
 
 
 class PermessiAddView(CreateView):
-    model        = PermessiRichiesta
+    model = PermessiRichiesta
     fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
-    template_name= 'permessi_inserimento.html'
-    success_url  = reverse_lazy('permessi_lista')
+    template_name = 'permessi_inserimento.html'
+    success_url = reverse_lazy('permessi_lista')
+
+    def get_initial(self):
+        initial = super().get_initial()
+        data_str = self.request.GET.get('data')
+        if data_str:
+            try:
+                initial['date'] = date.fromisoformat(data_str)
+            except ValueError:
+                pass
+        return initial
 
 
 class PermessiListaView(ListView):

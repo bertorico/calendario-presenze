@@ -1,0 +1,125 @@
+/* Modalità dark globale */
+body {
+  background-color: #121212;
+  color: #e0e0e0;
+  font-family:Verdana, Geneva, Tahoma, sans-serif;
+}
+
+/* Header e navbar */
+nav.navbar, .navbar {
+  background-color: #1f1f1f;
+  border-bottom: 1px solid #333;
+}
+
+.navbar a {
+  color: #ccc !important;
+}
+
+.navbar a:hover {
+  color: #fff !important;
+}
+
+/* Titoli */
+h1, h2, h3 {
+  color: #ffffff;
+}
+
+/* Pulsanti */
+.btn {
+  border-radius: 6px;
+}
+
+.btn-outline-secondary {
+  color: #ccc;
+  border-color: #555;
+}
+
+.btn-outline-secondary:hover {
+  background-color: #2c2c2c;
+  color: white;
+  border-color: #777;
+}
+
+.btn-success, .btn-primary {
+  background-color: #2a7fff;
+  border-color: #2a7fff;
+}
+
+.btn-success:hover, .btn-primary:hover {
+  background-color: #1a5fd0;
+  border-color: #1a5fd0;
+}
+
+/* Tabella calendario */
+.table {
+  background-color: #1e1e1e;
+  color: #e0e0e0;
+  border-color: #333;
+}
+
+.table thead th {
+  background-color: #222;
+  color: #f0f0f0;
+}
+
+.table-bordered td, .table-bordered th {
+  border: 1px solid #444;
+}
+
+/* Giorni del mese fuori dal mese corrente */
+.bg-light.text-muted {
+  background-color: #2a2a2a !important;
+  color: #777 !important;
+}
+
+
+/* Larghezza fissa celle del calendario */
+.calendar-table th,
+.calendar-table td {
+  width: 240px !important;
+  max-width: 240px !important;
+  min-width: 240px !important;
+  height: 120px;
+  vertical-align: top;
+  word-wrap: break-word;
+  background-color: #2a2a2a;
+  color: #e0e0e0;
+}
+
+.table.table-bordered {
+  table-layout: fixed;
+}
+
+
+td > div strong {
+  color: #ffffff;
+}
+
+/* Badge permessi/smartworking */
+.badge {
+  background-color: #0055aa !important;
+  color: #ffffff !important;
+}
+
+/* Input & Select */
+input, select, textarea {
+  background-color: #2c2c2c !important;
+  color: #e0e0e0 !important;
+  border: 1px solid #555;
+}
+
+/* Etichette festività */
+.text-danger {
+  color: #ff7777 !important;
+}
+
+/* Annulla, elimina ecc. */
+.btn-danger {
+  background-color: #cc4444;
+  border-color: #cc4444;
+}
+
+.btn-danger:hover {
+  background-color: #a93333;
+  border-color: #a93333;
+}
