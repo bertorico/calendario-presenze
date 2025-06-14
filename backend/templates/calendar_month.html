@@ -22,17 +22,35 @@
     {% for week in month_days %}
       <tr>
         {% for day in week %}
-          <td class="{% if day.month != month %}bg-light text-muted{% endif %}" style="height:100px; vertical-align: top;">
-            <div>{{ day.day }}</div>
-            <!-- link per registrare presenza -->
+
+
+          <td class="{% if day.month != month %}bg-light text-muted{% endif %}" style="height:120px; vertical-align: top;">
+            <div><strong>{{ day.day }}</strong></div>
+
             {% if day.month == month %}
-
-
+              {% with permessi_per_giorno|dict_get:day as permessi %}
+                {% if permessi %}
+                  <div class="mt-2 text-start small">
+                    {% for permesso in permessi %}
+                      <div class="mb-1">
+                        <span class="badge bg-info text-dark d-block">
+                          {{ permesso.employee.user.first_name }}<br>
+                          {{ permesso.hours }}h - {{ permesso.get_leave_type_display }}
+                        </span>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endwith %}
             {% endif %}
           </td>
+
+
+
         {% endfor %}
       </tr>
     {% endfor %}
+
   </tbody>
 </table>
 

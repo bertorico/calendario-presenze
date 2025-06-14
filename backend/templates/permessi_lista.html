@@ -12,7 +12,7 @@
     <tbody>
       {% for lr in object_list %}
       <tr>
-        <td>{{ lr.employee }}</td>
+        <td>{{ lr.employee.user.first_name }}</td>
         <td>{{ lr.date }}</td>
         <td>{{ lr.hours }}</td>
         <td>{{ lr.get_leave_type_display }}</td>

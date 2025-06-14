@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.http import HttpResponse
 from django.views.generic import TemplateView, ListView, CreateView
 import calendar
-import datetime
+from datetime import date, timedelta
 from django.urls import reverse_lazy
 from .models import *
 
@@ -17,18 +17,21 @@ class CalendarView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        # anno e mese correnti (si possono anche prendere da GET?yyyy?mm)
-        today = datetime.date.today()
+
+        today = date.today()
         year  = int(self.request.GET.get('year',  today.year))
         month = int(self.request.GET.get('month', today.month))
 
-        # genera le settimane del mese
         cal = calendar.Calendar(firstweekday=0)
         month_days = cal.monthdatescalendar(year, month)
 
-        # contesto per prev/next
-        prev_month = (datetime.date(year, month, 1) - datetime.timedelta(days=1))
-        next_month = (datetime.date(year, month, calendar.monthrange(year,month)[1]) + datetime.timedelta(days=1))
+        prev_month = (date(year, month, 1) - timedelta(days=1))
+        next_month = (date(year, month, calendar.monthrange(year,month)[1]) + timedelta(days=1))
+
+        permessi = PermessiRichiesta.objects.filter(date__year=year, date__month=month)
+        permessi_per_giorno = {}
+        for p in permessi:
+            permessi_per_giorno.setdefault(p.date, []).append(p)
 
         ctx.update({
             'month_days': month_days,
@@ -38,6 +41,7 @@ class CalendarView(TemplateView):
             'prev_month': prev_month.month,
             'next_year': next_month.year,
             'next_month': next_month.month,
+            'permessi_per_giorno': permessi_per_giorno,
             'weekdays': WEEKDAYS,
         })
         return ctx
@@ -46,7 +50,7 @@ class CalendarView(TemplateView):
 
 class PermessiAddView(CreateView):
     model        = PermessiRichiesta
-    fields       = ['employee','date','hours','leave_type','note']
+    fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
     template_name= 'permessi_inserimento.html'
     success_url  = reverse_lazy('permessi_lista')
 

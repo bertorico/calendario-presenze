@@ -8,23 +8,51 @@
       <label for="id_employee">Dipendente</label>
       {{ form.employee|add_class:"form-select" }}
     </div>
+
+    <!-- Data -->
     <div class="mb-3">
       <label for="id_date">Data</label>
       {{ form.date|add_class:"form-control" }}
+      <script>
+        document.addEventListener("DOMContentLoaded", function() {
+          document.getElementById("id_date").type = "date";
+        });
+      </script>
+    </div>
+
+    <!-- Ore permesso -->
+    <div class="mb-3">
+      <label for="id_ora_inizio">Dalle ore</label>
+      {{ form.ora_inizio|add_class:"form-control" }}
     </div>
     <div class="mb-3">
-      <label for="id_hours">Ore</label>
-      {{ form.hours|add_class:"form-control" }}
+      <label for="id_ora_fine">Alle ore</label>
+      {{ form.ora_fine|add_class:"form-control" }}
     </div>
+
+    
     <div class="mb-3">
       <label for="id_leave_type">Tipo</label>
       {{ form.leave_type|add_class:"form-select" }}
     </div>
+
+
     <div class="mb-3">
       <label for="id_note">Note</label>
       {{ form.note|add_class:"form-control" }}
     </div>
+
+
     <button class="btn btn-success">Invia</button>
     <a href="{% url 'permessi_lista' %}" class="btn btn-secondary">Annulla</a>
   </form>
+
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    document.getElementById("id_ora_inizio").type = "time";
+    document.getElementById("id_ora_fine").type = "time";
+  });
+</script>  
 {% endblock %}
