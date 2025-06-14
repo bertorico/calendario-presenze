@@ -42,38 +42,16 @@ class CalendarView(TemplateView):
         })
         return ctx
 
-class AttendanceCreateView(CreateView):
-    model = Attendance
-    fields = ['employee', 'date', 'check_in', 'check_out', 'note']
-    template_name = 'attendance_form.html'
-    success_url = reverse_lazy('attendance_list')
-
-    def get_initial(self):
-        initial = super().get_initial()
-        # pre-imposta la data dalla querystring ?date=YYYY-MM-DD
-        qd = self.request.GET.get('date')
-        if qd:
-            initial['date'] = qd
-        return initial
 
 
-
-class AttendanceListView(ListView):
-    model = Attendance
-    template_name = 'attendance_list.html'
-    paginate_by = 20
-
-
-
-class EventListView(ListView):
-    model = Event
-    template_name = 'event_list.html'
-    paginate_by = 20
-
-class EventCreateView(CreateView):
-    model = Event
-    fields = ['title', 'start', 'end', 'description']
-    template_name = 'event_form.html'
-    success_url = reverse_lazy('event_list')
+class PermessiAddView(CreateView):
+    model        = PermessiRichiesta
+    fields       = ['employee','date','hours','leave_type','note']
+    template_name= 'permessi_inserimento.html'
+    success_url  = reverse_lazy('permessi_lista')
 
 
+class PermessiListaView(ListView):
+    model         = PermessiRichiesta
+    template_name = 'permessi_lista.html'
+    paginate_by   = 20

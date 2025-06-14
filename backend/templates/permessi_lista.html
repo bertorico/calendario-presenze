@@ -1,0 +1,26 @@
+{% extends 'main/base.html' %}
+{% block title %}Elenco Permessi/Ferie{% endblock %}
+{% block content %}
+  <h1>Permessi e Ferie</h1>
+  <a href="{% url 'permesso_inserimento' %}" class="btn btn-primary mb-3">Nuova Richiesta</a>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Dipendente</th><th>Data</th><th>Ore</th><th>Tipo</th><th>Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lr in object_list %}
+      <tr>
+        <td>{{ lr.employee }}</td>
+        <td>{{ lr.date }}</td>
+        <td>{{ lr.hours }}</td>
+        <td>{{ lr.get_leave_type_display }}</td>
+        <td>{{ lr.note }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center">Nessuna richiesta</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

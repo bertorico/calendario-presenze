@@ -26,9 +26,8 @@
             <div>{{ day.day }}</div>
             <!-- link per registrare presenza -->
             {% if day.month == month %}
-              <a href="{% url 'attendance_add' %}?date={{ day }}" class="btn btn-sm btn-success mt-1">+</a>
-              <!-- eventualmente qui potresti mostrare il numero di presenze già registrate: -->
-                   <span class="badge bg-primary">{{ day|attendance_count }}</span> 
+
+
             {% endif %}
           </td>
         {% endfor %}

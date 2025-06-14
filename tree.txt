@@ -12,7 +12,7 @@
 │  │  ├── apps.py
 │  │  ├── migrations
 │  │  ├── models.py
-│  │  ├── templetags
+│  │  ├── templatetags
 │  │  ├── tests.py
 │  │  ├── urls.py
 │  │  └── views.py
@@ -23,21 +23,37 @@
 │  ├── media
 │  ├── requirements.txt
 │  ├── static
-│  │  └── style.css
+│  │  └── styles.css
 │  ├── staticfiles
 │  │  ├── admin
 │  │  ├── staticfiles.json
+│  │  ├── style.c9f2d0a67bd4.css
+│  │  ├── style.c9f2d0a67bd4.css.br
+│  │  ├── style.c9f2d0a67bd4.css.gz
 │  │  ├── style.css
-│  │  └── style.d41d8cd98f00.css
+│  │  ├── style.css.br
+│  │  ├── style.css.gz
+│  │  ├── style.d41d8cd98f00.css
+│  │  ├── styles.c9f2d0a67bd4.css
+│  │  ├── styles.c9f2d0a67bd4.css.br
+│  │  ├── styles.c9f2d0a67bd4.css.gz
+│  │  ├── styles.css
+│  │  ├── styles.css.br
+│  │  ├── styles.css.gz
+│  │  └── styles.d41d8cd98f00.css
 │  └── templates
-│     ├── attendance_form.html
-│     ├── attendance_list.html
 │     ├── calendar_month.html
-│     ├── event_form.html
-│     ├── event_list.html
-│     └── main
+│     ├── main
+│     ├── permessi_inserimento.html
+│     └── permessi_lista.html
 ├── docker-compose.yaml
 ├── pgadmin-data
+│  ├── azurecredentialcache
+│  ├── pgadmin4.db
+│  ├── sessions
+│  │  └── <Permission denied (os error 13)>
+│  └── storage
+│     └── riccardo.b_ik.me
 ├── postgres_calendario_data
 │  └── <Permission denied (os error 13)>
 ├── start-project
