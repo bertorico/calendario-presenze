@@ -33,7 +33,6 @@ body {
 
 
 
-
 /* Header e navbar */
 nav.navbar, .navbar {
   background-color: #1f1f1f;
@@ -67,7 +66,7 @@ h1, h2, h3 {
 
 .btn-outline-secondary {
   color: #ccc;
-  border-color: #555;
+  border-color: #212529;
 }
 
 .btn-outline-secondary:hover {
