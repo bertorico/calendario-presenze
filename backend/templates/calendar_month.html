@@ -2,13 +2,39 @@
   {% block title %}Calendario Mensile{% endblock %}
   {% load static calendar_tags time_filters %}
   {% block content %}
-  <div style="margin-left: -250px;">
-    <h1>Calendario {{ month }} / {{ year }}</h1>
 
-    <nav class="mb-3">
+
+
+  <div style="margin-left: -250px;">
+<!--    <div style="display: flex;
+                flex-direction: column;
+                align-items: center;
+                padding: 0 0 0 200px;">
+      <nav class="mb-3" 
+           style="display: flex;
+                  max-width: 1000px;
+                  width: 1000px;
+                  flex-direction: row;
+                  align-items: center;
+                  justify-content:space-around">
+
+
+        <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
+        <h1>{{ month_name  }} / {{ year }}</h1>
+        <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary float-end">Mese successivo &raquo;</a>
+      </nav>
+    </div>-->
+
+
+  <div class="month-overlay text-center edu-sa-hand-edufont">
+    <nav class="mb-3 d-flex justify-content-around align-items-center">
       <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
-      <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary float-end">Mese successivo &raquo;</a>
+      <h1>{{ month_name }} / {{ year }}</h1>
+      <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary">Mese successivo &raquo;</a>
     </nav>
+  </div>
+
+
 
     <table class="table table-bordered text-center calendar-table">
       <thead>
@@ -23,13 +49,13 @@
           <tr>
             {% for day in week %}
               {% if day.weekday < 5 %}
-                <td class="{% if day.month != month %} bg-light text-muted {% endif %} bg-dark">
+                <td class="{% if day.month != month %} offuscato {% endif %} bg-dark">
                   
                   
                   <div class="day-header">
 
                     <a href="{% url 'permesso_inserimento' %}?data={{ day|date:'Y-m-d' }}"
-                      class="btn btn-sm btn-outline-info"
+                      class="btn btn-sm btn-outline-secondary"
                       title="Nuovo permesso">+
                     </a>
 
@@ -53,10 +79,12 @@
                       
                       
                       <!-- COLONNA PERMESSI -->
-                      <div class="text-start small" style="width: 49%;">
+                      <div class="text-start small" 
+                           style="width: 49%;">
+
                         {% with permessi_per_giorno|dict_get:day as permessi %}
                           {% if permessi %}
-                            <p>Permessi:</p>
+                            <!-- <p>Permessi:</p> -->
                             {% for permesso in permessi %}
                               <div class="mb-1">
                                 <a href="{% url 'permesso_modifica' permesso.id %}"
@@ -76,27 +104,47 @@
 
 
                       <!-- COLONNA SMART WORKING -->
-                      <div class="text-start small" style="width: 49%;">
+                      <div class="text-start small" 
+                           style="width: 49%;
+                                  padding: 0px 0px 0px 0px;
+                                  margin: -15px 0 0 0 !important;
+                                  color: #9d6eb8;">
+
                         {% if not holidays|dict_get:day %}
                           {% with smartworking_per_day|dict_get:day as sw_list %}
                             {% if sw_list %}
-                              <p style="font-size: smaller;">Smart Working:</p>
+
+                              <p style="font-size: smaller !important;
+                                        padding: 0 0 -10px 0 !important;">
+                                        Smart Working:</p>
+
                               {% for sw, turno in sw_list %}
                                 <div class="mb-1">
-                                  <a href="#" class="badge bg-dark text-dark text-decoration-none w-100 d-block"
-                                              style="background-color: #212529 !important; border-color: blueviolet !important; border: ridge;">
-                                    {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->
-                                    
-                                      {% if turno != "full" %}
-                                        <small>({{ turno }})</small>
-                                      {% endif %}                                
+                                  
+                                  <!--<a href="#" class="badge bg-dark text-dark text-decoration-none w-100 d-block"
+                                              style="background-color: #212529 !important;
+                                                     border-color: blueviolet !important;
+                                                     border: ridge;">
+                                -->
 
-                                  </a>
+                                  <ul style="margin: -12px 0 0 0 !important;
+                                             font-size: small !important;">
+                                    <li>
+                                               
+                                    {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->  {% if turno != "full" %}({{ turno }}){% endif %}
+                                                                      
+                                    </li>
+                                  </ul>
+
+
+                                  <!--</a>-->
                                 </div>
                               {% endfor %}
                             {% endif %}
                           {% endwith %}
                         {% endif %}
+
+                        
                       </div>
 
 

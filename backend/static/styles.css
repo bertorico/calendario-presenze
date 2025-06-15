@@ -5,10 +5,41 @@ body {
   font-family:Verdana, Geneva, Tahoma, sans-serif;
 }
 
+
+/* font di Google */
+.edu-sa-hand-edufont {
+  font-family: "Edu SA Hand", cursive;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
+}
+
+
+
+/* Month */
+.month-overlay {
+  transform: scale(0.85);
+  margin-left: 260px;
+  position: absolute;
+  top: -15px;
+  left: 0;
+  width: 70%;
+  z-index: 2;
+  background-color: transparent;
+  padding: 1rem 0;
+  pointer-events: auto;
+}
+
+
+
+
+
 /* Header e navbar */
 nav.navbar, .navbar {
   background-color: #1f1f1f;
   border-bottom: 1px solid #333;
+  position: relative;
+  z-index: 1;
 }
 
 .navbar a {
@@ -19,10 +50,15 @@ nav.navbar, .navbar {
   color: #fff !important;
 }
 
+
+
+
 /* Titoli */
 h1, h2, h3 {
   color: #ffffff;
 }
+
+
 
 /* Pulsanti */
 .btn {
@@ -50,6 +86,9 @@ h1, h2, h3 {
   border-color: #1a5fd0;
 }
 
+
+
+
 /* Tabella calendario */
 .table {
   background-color: #1e1e1e;
@@ -72,6 +111,12 @@ h1, h2, h3 {
   background-color: #2a2a2a !important;
   color: #777 !important;
 }
+
+.offuscato {
+  opacity: 0.2;
+  pointer-events: none; /* disabilita clic se vuoi */
+}
+
 
 
 /* Larghezza fissa celle del calendario */
@@ -97,11 +142,29 @@ td > div strong {
   font-size: large;
 }
 
+
+
+
+
 /* Badge permessi/smartworking */
 .badge {
-  background-color: #0055aa !important;
-  color: #ffffff !important;
+  background-color: #9d6eb8 !important;
+  color: #212529 !important;
+
+  padding: 4px 4px;
+  border-radius: 6px;
 }
+
+.badge:hover {
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  border-color: #000 !important;
+}
+
+
+
+
+
 
 /* Input & Select */
 input, select, textarea {
@@ -129,12 +192,13 @@ input, select, textarea {
 .day-number {
   font-size: 1.2rem;
   font-weight: bold;
-  color: #0dcaf0;
+  color: #ffffff;
   background-color: #212529;
   padding: 4px 10px;
   border-radius: 10px;
-  border-color: #0dcaf0;
+  border-color: #ffffff;
   border-style: groove;
+  border-width: thin;
 }
 
 .day-header {

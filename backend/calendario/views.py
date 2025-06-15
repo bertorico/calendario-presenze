@@ -6,11 +6,17 @@ from datetime import date, timedelta
 from django.urls import reverse_lazy
 from .models import *   
 from collections import defaultdict
+from django.db.models import Q
+from django.utils.timezone import now
 
 
 WEEKDAYS = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì"]
 
-
+MONTHS_IT = [
+    "",  # per allineare 1-based index
+    "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+    "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+]
 
 
 class CalendarView(TemplateView):
@@ -83,6 +89,7 @@ class CalendarView(TemplateView):
             'month_days': month_days,
             'year': year,
             'month': month,
+            'month_name': MONTHS_IT[month],
             'prev_year': prev_month.year,
             'prev_month': prev_month.month,
             'next_year': next_month.year,
@@ -119,10 +126,33 @@ class PermessiAddView(CreateView):
 
 
 class PermessiListaView(ListView):
-    model         = PermessiRichiesta
+    model = PermessiRichiesta
     template_name = 'permessi_lista.html'
-    paginate_by   = 20
+    paginate_by = 20
 
+    def get_queryset(self):
+        qs = super().get_queryset().select_related("employee__user")
+        q = self.request.GET
+
+        if q.get("dipendente"):
+            qs = qs.filter(employee_id=q.get("dipendente"))
+
+        if q.get("mese"):
+            mese = int(q["mese"])
+            qs = qs.filter(date__month=mese)
+
+        if q.get("tipo"):
+            qs = qs.filter(leave_type=q["tipo"])
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["dipendenti"] = Employee.objects.select_related("user")
+        ctx["mesi"] = range(1, 13)
+        ctx["tipi"] = PermessiRichiesta.PERM_TYPE
+        ctx["selected"] = self.request.GET
+        return ctx
 
 from django.views.generic import UpdateView, DeleteView
 from django.urls import reverse
