@@ -4,7 +4,7 @@ from django.views.generic import TemplateView, ListView, CreateView
 import calendar
 from datetime import date, timedelta
 from django.urls import reverse_lazy
-from .models import *
+from .models import *   
 from collections import defaultdict
 
 

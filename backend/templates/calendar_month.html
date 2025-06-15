@@ -38,7 +38,7 @@
 
                     
 
-                    <a style="margin-left: -50px;"> <strong style="margin-left: -25px;">{{ day.day }}</strong> </a>
+                    <a> <strong style="margin-left: -165px;">{{ day.day }}</strong> </a>
 
                   </div>
 
@@ -53,16 +53,21 @@
 
 
                     <div class="d-flex gap-1 justify-content-between">
+                      
+                      
                       <!-- COLONNA PERMESSI -->
                       <div class="text-start small" style="width: 49%;">
                         {% with permessi_per_giorno|dict_get:day as permessi %}
                           {% if permessi %}
-                            <strong>Permessi:</strong>
+                            <p>Permessi:</p>
                             {% for permesso in permessi %}
                               <div class="mb-1">
-                                <a href="{% url 'permesso_modifica' permesso.id %}" class="badge bg-info text-dark text-decoration-none w-100 d-block">
+                                <a href="{% url 'permesso_modifica' permesso.id %}"
+                                   class="badge bg-info text-dark text-decoration-none w-100 d-block">
+
                                   {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
-                                  Da {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours }}h
+                                  {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours }}h
+                                  
                                 </a>
                               </div>
                             {% endfor %}
@@ -78,10 +83,11 @@
                         {% if not holidays|dict_get:day %}
                           {% with smartworking_per_day|dict_get:day as sw_list %}
                             {% if sw_list %}
-                              <strong style="font-size: smaller;">Smart Working:</strong>
+                              <p style="font-size: smaller;">Smart Working:</p>
                               {% for sw, turno in sw_list %}
                                 <div class="mb-1">
-                                  <a href="#" class="badge bg-primary text-dark text-decoration-none w-100 d-block">
+                                  <a href="#" class="badge bg-dark text-dark text-decoration-none w-100 d-block"
+                                              style="background-color: blueviolet !important;">
                                     {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->
                                     
                                       {% if turno != "full" %}

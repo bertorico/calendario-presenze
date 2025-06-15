@@ -93,6 +93,7 @@ h1, h2, h3 {
 
 td > div strong {
   color: #ffffff;
+  font-size: large;
 }
 
 /* Badge permessi/smartworking */
