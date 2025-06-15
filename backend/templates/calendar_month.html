@@ -1,6 +1,6 @@
   {% extends 'main/base.html' %}
   {% block title %}Calendario Mensile{% endblock %}
-  {% load static calendar_tags %}
+  {% load static calendar_tags time_filters %}
   {% block content %}
   <div style="margin-left: -250px;">
     <h1>Calendario {{ month }} / {{ year }}</h1>
@@ -26,10 +26,7 @@
                 <td class="{% if day.month != month %} bg-light text-muted {% endif %} bg-dark">
                   
                   
-                  <div style="display: flex; flex-direction: row; justify-content: space-around;">
-                    
-                  
-
+                  <div class="day-header">
 
                     <a href="{% url 'permesso_inserimento' %}?data={{ day|date:'Y-m-d' }}"
                       class="btn btn-sm btn-outline-info"
@@ -38,7 +35,7 @@
 
                     
 
-                    <a> <strong style="margin-left: -165px;">{{ day.day }}</strong> </a>
+                    <a> <strong class="day-number" style="margin-left: -165px;">{{ day.day }}</strong> </a>
 
                   </div>
 
@@ -66,7 +63,7 @@
                                    class="badge bg-info text-dark text-decoration-none w-100 d-block">
 
                                   {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
-                                  {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours }}h
+                                  {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours|to_hm }}h
                                   
                                 </a>
                               </div>
@@ -87,7 +84,7 @@
                               {% for sw, turno in sw_list %}
                                 <div class="mb-1">
                                   <a href="#" class="badge bg-dark text-dark text-decoration-none w-100 d-block"
-                                              style="background-color: blueviolet !important;">
+                                              style="background-color: #212529 !important; border-color: blueviolet !important; border: ridge;">
                                     {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->
                                     
                                       {% if turno != "full" %}

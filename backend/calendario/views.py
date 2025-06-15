@@ -94,6 +94,8 @@ class CalendarView(TemplateView):
 
 
 
+from datetime import time
+
 class PermessiAddView(CreateView):
     model = PermessiRichiesta
     fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
@@ -108,7 +110,12 @@ class PermessiAddView(CreateView):
                 initial['date'] = date.fromisoformat(data_str)
             except ValueError:
                 pass
+
+        # Imposta orario ferie di default
+        initial['ora_inizio'] = time(8, 30)
+        initial['ora_fine']   = time(17, 0)
         return initial
+
 
 
 class PermessiListaView(ListView):

@@ -60,6 +60,7 @@ h1, h2, h3 {
 .table thead th {
   background-color: #222;
   color: #f0f0f0;
+  height: fit-content;
 }
 
 .table-bordered td, .table-bordered th {
@@ -79,7 +80,7 @@ h1, h2, h3 {
   width: 346px !important;
   max-width: 346px !important;
   min-width: 346px !important;
-  height: 120px;
+  height: fit-content !important;
   vertical-align: top;
   word-wrap: break-word;
   background-color: #2a2a2a;
@@ -123,4 +124,22 @@ input, select, textarea {
 .btn-danger:hover {
   background-color: #a93333;
   border-color: #a93333;
+}
+
+.day-number {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #0dcaf0;
+  background-color: #212529;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border-color: #0dcaf0;
+  border-style: groove;
+}
+
+.day-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  margin: 10px 0 20px 0;
 }

@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, time
 
 class Employee(models.Model):
     user        = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -41,8 +41,23 @@ class PermessiRichiesta(models.Model):
     def save(self, *args, **kwargs):
         start = datetime.combine(self.date, self.ora_inizio)
         end   = datetime.combine(self.date, self.ora_fine)
-        self.hours = round((end - start).total_seconds() / 3600, 2)
+
+        # intervallo pausa
+        pausa_inizio = datetime.combine(self.date, time(13, 0))
+        pausa_fine   = datetime.combine(self.date, time(13, 30))
+
+        # durata effettiva
+        durata = end - start
+
+        # rimuovi pausa se cade nell'intervallo
+        if start < pausa_fine and end > pausa_inizio:
+            overlap_inizio = max(start, pausa_inizio)
+            overlap_fine   = min(end, pausa_fine)
+            durata -= (overlap_fine - overlap_inizio)
+
+        self.hours = round(durata.total_seconds() / 3600, 2)
         super().save(*args, **kwargs)
+
 
 
 

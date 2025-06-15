@@ -55,4 +55,24 @@
     document.getElementById("id_ora_fine").type = "time";
   });
 </script>  
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const tipoField = document.getElementById("id_leave_type");
+    const inizioField = document.getElementById("id_ora_inizio");
+    const fineField = document.getElementById("id_ora_fine");
+
+    function aggiornaOrario() {
+      if (tipoField.value === "ferie") {
+        inizioField.value = "08:30";
+        fineField.value = "17:00";
+      }
+    }
+
+    tipoField.addEventListener("change", aggiornaOrario);
+    aggiornaOrario(); // esegui subito se precompilato
+  });
+</script>
+
+
 {% endblock %}
