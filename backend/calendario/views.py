@@ -191,39 +191,64 @@ def calcola_ticket_mese(request):
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
     festivita = Festivita.objects.all()
 
-    # Costruisci set di giorni festivi
-    giorni_festivi = set()
-    for f in festivita:
-        if f.ricorrente:
-            giorni_festivi.add(date(anno, f.data.month, f.data.day))
-        elif f.data.year == anno and f.data.month == mese:
-            giorni_festivi.add(f.data)
+    giorni_festivi = {
+        date(anno, f.data.month, f.data.day) if f.ricorrente else f.data
+        for f in festivita
+        if f.ricorrente or (f.data.year == anno and f.data.month == mese)
+    }
 
-    # Raggruppa permessi per giorno e dipendente
-    permessi_map = defaultdict(lambda: defaultdict(float))
+    giorni_lavorativi = [
+        g for g in (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
+        if g.weekday() < 5 and g not in giorni_festivi
+    ]
+
+    permessi_map = defaultdict(lambda: defaultdict(list))
     for p in permessi:
-        permessi_map[p.employee_id][p.date] += float(p.hours)
+        permessi_map[p.employee_id][p.date].append(p)
 
-    risultati = []
+    riepilogo = []
+
     for emp in dipendenti:
-        count = 0
-        for giorno in (start_date + timedelta(n) for n in range((end_date - start_date).days + 1)):
-            if giorno.weekday() >= 5 or giorno in giorni_festivi:
-                continue
+        righe = {
+            "dipendente": emp,
+            "O": [],
+            "S": [],
+            "P": [],
+            "T": [],
+            "tot_O": 0,
+            "tot_T": 0,
+        }
 
-            ore_permesso = permessi_map[emp.id].get(giorno, 0)
-            ore_lavorate = emp.ore_giornaliere() - ore_permesso
+        for g in giorni_lavorativi:
+            ore_std = emp.ore_giornaliere()
+            ore_perm = sum(float(p.hours) for p in permessi_map[emp.id].get(g, []))
+            ore_lavorate = round(ore_std - ore_perm, 1) if ore_std > ore_perm else 0
 
-            if ore_lavorate >= 4.5:
-                count += 1
+            righe["O"].append(ore_lavorate)
+            righe["tot_O"] += ore_lavorate
+            righe["S"].append(0)
 
-        risultati.append((emp, count))
+            # RIGA P
+            tipi = permessi_map[emp.id].get(g, [])
+            if tipi:
+                label = "".join("F" if p.leave_type == "ferie" else "P" for p in tipi)
+                righe["P"].append(label)
+            else:
+                righe["P"].append("")
 
+            # RIGA T
+            ticket_ok = 1 if ore_lavorate >= 4.5 else 0
+            righe["T"].append(ticket_ok)
+            righe["tot_T"] += ticket_ok
+
+        riepilogo.append(righe)
 
     context = {
-        "risultati": risultati,
+        "riepilogo": riepilogo,
+        "giorni": giorni_lavorativi,
         "mese": mese,
         "anno": anno,
+        "mese_nome": MONTHS_IT[mese],
         "mesi": list(enumerate(MONTHS_IT))[1:]
     }
 
