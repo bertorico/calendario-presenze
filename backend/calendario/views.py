@@ -272,22 +272,27 @@ def calcola_ticket_mese(request):
             "P": [],
             "T": [],
             "tot_O": 0,
+            "tot_S": 0,
             "tot_T": 0,
         }
 
         for g in giorni_lavorativi:
             ore_std = emp.ore_giornaliere()
-            ore_perm = sum(float(p.hours) for p in permessi_map[emp.id].get(g, []))
+            permessi_giorno = permessi_map[emp.id].get(g, [])
+
+            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "permesso"])
+            ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
+
             ore_lavorate = round(ore_std - ore_perm, 1) if ore_std > ore_perm else 0
 
             righe["O"].append(ore_lavorate)
+            righe["S"].append(ore_extra)
             righe["tot_O"] += ore_lavorate
-            righe["S"].append(0)
+            righe["tot_S"] += ore_extra
 
             # RIGA P
-            tipi = permessi_map[emp.id].get(g, [])
-            if tipi:
-                label = "".join("F" if p.leave_type == "ferie" else "P" for p in tipi)
+            if permessi_giorno:
+                label = "".join("F" if p.leave_type == "ferie" else "P" for p in permessi_giorno if p.leave_type != "straordinario")
                 righe["P"].append(label)
             else:
                 righe["P"].append("")
@@ -298,6 +303,7 @@ def calcola_ticket_mese(request):
             righe["tot_T"] += ticket_ok
 
         riepilogo.append(righe)
+
 
     context = {
         "riepilogo": riepilogo,

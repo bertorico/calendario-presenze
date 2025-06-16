@@ -80,11 +80,12 @@
             <!-- Riga S -->
             <tr class="table-secondary">
                 <td>S</td>
-                {% for _ in r.S %}
-                    <td>0</td>
+                {% for val in r.S %}
+                    <td>{{ val }}</td>
                 {% endfor %}
-                <td></td>
+                <td>{{ r.tot_S|floatformat:1 }}</td>
             </tr>
+
 
             <!-- Riga P -->
             <tr class="table-warning">

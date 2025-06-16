@@ -26,7 +26,7 @@ class PermessiRichiesta(models.Model):
     PERM_TYPE = [
         ('permesso', 'Permesso'),
         ('ferie',    'Ferie'),
-#        ('straordinario', 'Straordinario'),
+        ('straordinario', 'Straordinario'),
     ]
     employee   = models.ForeignKey(Employee, on_delete=models.CASCADE)
     date       = models.DateField()
