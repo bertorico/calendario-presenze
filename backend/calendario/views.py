@@ -1,13 +1,15 @@
 from django.shortcuts import render
 from django.http import HttpResponse
+from django.db.models import Sum, Q
 from django.views.generic import TemplateView, ListView, CreateView
 import calendar
-from datetime import date, timedelta
+from calendar import monthrange
+from datetime import date, timedelta, datetime
 from django.urls import reverse_lazy
 from .models import *   
 from collections import defaultdict
-from django.db.models import Q
 from django.utils.timezone import now
+
 
 
 WEEKDAYS = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì"]
@@ -172,3 +174,57 @@ class PermessoDeleteView(DeleteView):
 
     def get_success_url(self):
         return reverse('calendar_month')
+
+
+
+
+
+##  TICKET
+def calcola_ticket_mese(request):
+    anno = int(request.GET.get("anno", datetime.now().year))
+    mese = int(request.GET.get("mese", datetime.now().month))
+
+    start_date = date(anno, mese, 1)
+    end_date = date(anno, mese, monthrange(anno, mese)[1])
+
+    dipendenti = Employee.objects.select_related("user")
+    permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
+    festivita = Festivita.objects.all()
+
+    # Costruisci set di giorni festivi
+    giorni_festivi = set()
+    for f in festivita:
+        if f.ricorrente:
+            giorni_festivi.add(date(anno, f.data.month, f.data.day))
+        elif f.data.year == anno and f.data.month == mese:
+            giorni_festivi.add(f.data)
+
+    # Raggruppa permessi per giorno e dipendente
+    permessi_map = defaultdict(lambda: defaultdict(float))
+    for p in permessi:
+        permessi_map[p.employee_id][p.date] += float(p.hours)
+
+    risultati = []
+    for emp in dipendenti:
+        count = 0
+        for giorno in (start_date + timedelta(n) for n in range((end_date - start_date).days + 1)):
+            if giorno.weekday() >= 5 or giorno in giorni_festivi:
+                continue
+
+            ore_permesso = permessi_map[emp.id].get(giorno, 0)
+            ore_lavorate = emp.ore_giornaliere() - ore_permesso
+
+            if ore_lavorate >= 4.5:
+                count += 1
+
+        risultati.append((emp, count))
+
+
+    context = {
+        "risultati": risultati,
+        "mese": mese,
+        "anno": anno,
+        "mesi": list(enumerate(MONTHS_IT))[1:]
+    }
+
+    return render(request, "ticket_riepilogo.html", context)
