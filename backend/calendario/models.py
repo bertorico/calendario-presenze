@@ -26,13 +26,14 @@ class PermessiRichiesta(models.Model):
     PERM_TYPE = [
         ('permesso', 'Permesso'),
         ('ferie',    'Ferie'),
+        ('straordinario', 'Straordinario'),
     ]
     employee   = models.ForeignKey(Employee, on_delete=models.CASCADE)
     date       = models.DateField()
     ora_inizio = models.TimeField()
     ora_fine   = models.TimeField()
     hours      = models.DecimalField(max_digits=5, decimal_places=2, editable=False)
-    leave_type = models.CharField(max_length=10, choices=PERM_TYPE)
+    leave_type = models.CharField(max_length=13, choices=PERM_TYPE)
     note       = models.TextField(blank=True)
 
     class Meta:

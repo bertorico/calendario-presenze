@@ -107,7 +107,7 @@ class PermessiAddView(CreateView):
     model = PermessiRichiesta
     fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
     template_name = 'permessi_inserimento.html'
-    success_url = reverse_lazy('permessi_lista')
+    success_url = reverse_lazy('calendar_month')
 
     def get_initial(self):
         initial = super().get_initial()

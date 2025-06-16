@@ -2,51 +2,56 @@
 {% load widget_tweaks static %}
 {% block title %}Richiedi Permesso/Ferie{% endblock %}
 {% block content %}
-  <h1>Nuova Richiesta</h1>
-  <form method="post">{% csrf_token %}
-    <div class="mb-3">
-      <label for="id_employee">Dipendente</label>
-      {{ form.employee|add_class:"form-select" }}
-    </div>
+  <div class="container-md"
+       style="min-width: 600px;
+              width: 600px;">
+    <h1>Nuova Richiesta</h1>
+    <form method="post">{% csrf_token %}
+      <div class="mb-3">
+        <label for="id_employee">Dipendente</label>
+        {{ form.employee|add_class:"form-select" }}
+      </div>
 
-    <!-- Data -->
-    <div class="mb-3">
-      <label for="id_date">Data</label>
-      {{ form.date|add_class:"form-control" }}
-      <script>
-        document.addEventListener("DOMContentLoaded", function() {
-          document.getElementById("id_date").type = "date";
-        });
-      </script>
-    </div>
+      <!-- Data -->
+      <div class="mb-3">
+        <label for="id_date">Data</label>
+        {{ form.date|add_class:"form-control" }}
+        <script>
+          document.addEventListener("DOMContentLoaded", function() {
+            document.getElementById("id_date").type = "date";
+          });
+        </script>
+      </div>
 
-    <!-- Ore permesso -->
-    <div class="mb-3">
-      <label for="id_ora_inizio">Dalle ore</label>
-      {{ form.ora_inizio|add_class:"form-control" }}
-    </div>
-    <div class="mb-3">
-      <label for="id_ora_fine">Alle ore</label>
-      {{ form.ora_fine|add_class:"form-control" }}
-    </div>
-
-    
-    <div class="mb-3">
-      <label for="id_leave_type">Tipo</label>
-      {{ form.leave_type|add_class:"form-select" }}
-    </div>
+      <!-- Ore permesso -->
+      <div class="mb-3">
+        <label for="id_ora_inizio">Dalle ore</label>
+        {{ form.ora_inizio|add_class:"form-control" }}
+      </div>
+      <div class="mb-3">
+        <label for="id_ora_fine">Alle ore</label>
+        {{ form.ora_fine|add_class:"form-control" }}
+      </div>
 
 
-    <div class="mb-3">
-      <label for="id_note">Note</label>
-      {{ form.note|add_class:"form-control" }}
-    </div>
+      <!-- Tipo -->
+      <div class="mb-3">
+        <label for="id_leave_type">Tipo</label>
+        {{ form.leave_type|add_class:"form-select" }}
+      </div>
+
+      <!-- Note -->
+      <div class="mb-3">
+        <label for="id_note">Note</label>
+        {{ form.note|add_class:"form-control" }}
+      </div>
 
 
-    <button class="btn btn-success">Invia</button>
-    <a href="{% url 'permessi_lista' %}" class="btn btn-secondary">Annulla</a>
-  </form>
 
+      <button class="btn btn-success">Salva</button>
+      <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
+    </form>
+  </div>
 
 
 <script>
