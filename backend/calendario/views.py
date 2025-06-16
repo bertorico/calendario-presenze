@@ -113,6 +113,7 @@ class CalendarView(TemplateView):
             'next_month': next_month.month,
             'permessi_per_giorno': permessi_per_giorno,
             'weekdays': WEEKDAYS,
+            'today': today,
         })
         return ctx
 

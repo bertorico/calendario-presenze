@@ -6,33 +6,14 @@
 
 
   <div style="margin-left: -250px;">
-<!--    <div style="display: flex;
-                flex-direction: column;
-                align-items: center;
-                padding: 0 0 0 200px;">
-      <nav class="mb-3" 
-           style="display: flex;
-                  max-width: 1000px;
-                  width: 1000px;
-                  flex-direction: row;
-                  align-items: center;
-                  justify-content:space-around">
 
-
+    <div class="month-overlay text-center edu-sa-hand-edufont">
+      <nav class="mb-3 d-flex justify-content-around align-items-center">
         <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
-        <h1>{{ month_name  }} / {{ year }}</h1>
-        <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary float-end">Mese successivo &raquo;</a>
+        <h1>{{ month_name }} / {{ year }}</h1>
+        <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary">Mese successivo &raquo;</a>
       </nav>
-    </div>-->
-
-
-  <div class="month-overlay text-center edu-sa-hand-edufont">
-    <nav class="mb-3 d-flex justify-content-around align-items-center">
-      <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Mese precedente</a>
-      <h1>{{ month_name }} / {{ year }}</h1>
-      <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline-secondary">Mese successivo &raquo;</a>
-    </nav>
-  </div>
+    </div>
 
 
 
@@ -61,7 +42,7 @@
 
                     
 
-                    <a> <strong class="day-number" style="margin-left: -165px;">{{ day.day }}</strong> </a>
+                    <a> <strong class="day-number {% if day == today %}oggi{% endif %}" style="margin-left: -165px;">{{ day.day }}</strong> </a>
 
                   </div>
 
@@ -80,7 +61,8 @@
                       
                       <!-- COLONNA PERMESSI -->
                       <div class="text-start small" 
-                           style="width: 49%;">
+                           style="width: 49%;
+                                  margin-top: -10px;">
 
                         {% with permessi_per_giorno|dict_get:day as permessi %}
                           {% if permessi %}
