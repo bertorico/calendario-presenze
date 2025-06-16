@@ -52,6 +52,20 @@
     }
 
 
+    /* Note presenze */
+    input {
+      background-color: #fff !important;
+    }
+    #input-note-presenze {
+      max-width: 1330px !important;
+      width: 1330px !important;
+      color: black !important;
+    }
+    #label-note-presenze {
+      color: black;
+    }
+
+
     /* Evita interruzioni di pagina su riga dipendente */
     tr {
       page-break-inside: avoid !important;

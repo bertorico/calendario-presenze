@@ -49,8 +49,11 @@ nav.navbar, .navbar {
   color: #fff !important;
 }
 
-
-
+/* Container */
+.container-column {
+  display: flex;
+  flex-direction: column;
+}
 
 /* Titoli */
 h1, h2, h3 {
@@ -211,7 +214,7 @@ input, select, textarea {
 .day-number.oggi {
   color: #f5d131; /* o qualunque colore tu voglia */
   background-color: #212529;
-  border: 2px solid #f5d131;
+  border: 2px solid #f5d131 ;
   padding: 4px 10px;
   border-radius: 10px;
 }
