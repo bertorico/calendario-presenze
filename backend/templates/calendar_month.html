@@ -70,12 +70,14 @@
                             {% for permesso in permessi %}
                               <div class="mb-1">
                                 <a href="{% url 'permesso_modifica' permesso.id %}"
-                                   class="badge bg-info text-dark text-decoration-none w-100 d-block">
+                                  class="badge bg-info text-dark text-decoration-none w-100 d-block"
+                                  style="position: relative; z-index: 2;">
 
                                   {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
                                   {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours|to_hm }}h
                                   
                                 </a>
+
                               </div>
                             {% endfor %}
                           {% endif %}

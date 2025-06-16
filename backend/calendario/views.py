@@ -212,6 +212,8 @@ class PermessoUpdateView(LoginRequiredMixin, UpdateView):
     template_name = 'permessi_modifica.html'
 
     def get_queryset(self):
+        if self.request.user.is_superuser:
+            return PermessiRichiesta.objects.all()
         return PermessiRichiesta.objects.filter(employee__user=self.request.user)
     def get_success_url(self):
         return reverse('calendar_month')
@@ -222,6 +224,8 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
     template_name = 'permessi_conferma_elimina.html'
 
     def get_queryset(self):
+        if self.request.user.is_superuser:
+            return PermessiRichiesta.objects.all()
         return PermessiRichiesta.objects.filter(employee__user=self.request.user)
     def get_success_url(self):
         return reverse('calendar_month')
