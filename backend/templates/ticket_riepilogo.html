@@ -9,27 +9,46 @@
      style="min-width: 1500px;
             width: 1500px;
             margin-left: -130px;">
-    <h1>Presenze {{ mese_nome }} {{ anno }}</h1>
+    <div style="display: flex;
+                flex-direction: row;
+                margin-bottom: 20px;">
+        <div>
 
-    <form method="get" class="row g-2 mb-3">
-        <div class="col-auto">
-            <select name="mese" class="form-select">
-            {% for index, nome in mesi %}
-                <option id="col_dip" value="{{ index }}" {% if index == mese %}selected{% endif %}>{{ nome }}</option>
-            {% endfor %}
-            </select>
+            <img src="/media/img/citius.png"
+                alt="Logo Citius"
+                style="width: 220px;
+                    height: 120px;">
+        
         </div>
-        <div class="col-auto">
-            <input type="number" name="anno" value="{{ anno }}" class="form-control"/>
-        </div>
-        <div class="col-auto">
-            <button class="btn btn-primary">Filtra</button>
-        </div>
-        <div class="col-auto d-print-none">
-            <button class="btn btn-secondary" onclick="window.print()">🖨️ Stampa</button>
-        </div>
-    </form>
+        <div style="display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    margin-left: 150px;">
 
+            <h2><strong> Presenze {{ mese_nome }} {{ anno }} </strong></h2>
+            <form method="get" class="row g-2 mb-3">
+                <div class="col-auto">
+                    <select name="mese" class="form-select">
+                    {% for index, nome in mesi %}
+                        <option id="col_dip" value="{{ index }}" {% if index == mese %}selected{% endif %}>{{ nome }}</option>
+                    {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <input type="number" name="anno" value="{{ anno }}" class="form-control"/>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-primary">Filtra</button>
+                </div>
+                <div class="col-auto d-print-none">
+                    <button class="btn btn-secondary" onclick="window.print()">🖨️ Stampa</button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+    
+    <!-- Tabella Presenze -->
     <div class="table-responsive">
     <table class="table table-bordered table-sm text-center align-middle">
         <thead class="table-light">
