@@ -12,14 +12,12 @@
     <div style="display: flex;
                 flex-direction: row;
                 margin-bottom: 20px;">
-        <div>
-
-            <img src="/media/img/citius.png"
-                alt="Logo Citius"
-                style="width: 220px;
-                    height: 120px;">
         
+        <div class="img-wrapper">
+            <img src="/media/img/citius_sfondo.png" alt="Logo Citius" class="img-citius blurred">
+            <img src="/media/img/citius.png" alt="Logo Citius" class="img-citius clear">
         </div>
+
         <div style="display: flex;
                     flex-direction: column;
                     align-items: center;
@@ -66,6 +64,7 @@
         </thead>
         <tbody>
         {% for r in riepilogo %}
+            
             <!-- Riga O -->
             <tr class="table-primary">
                 <td class="text-start align-middle col-dipendente"
@@ -104,19 +103,30 @@
                 {% endfor %}
                 <td>{{ r.tot_T }}</td>
             </tr>
+            
+            <!-- Riga Separatore -->
+            <tr class="separator">
+                <td colspan="{{ giorni|length|add:3 }}"> 
+                </td>
+            </tr>
+            
         {% endfor %}
         </tbody>
     </table>
     </div>
 
-    <div class="container-column">
+    <div class="display-column">
         <label id="label-note-presenze"><h5>Note:</h5></label>
         <input type="text" id="input-note-presenze">
     </div>
 
 </div>
 
-
+<style>
+    .table-success {
+        margin-bottom: 20px;
+    }
+</style>
 
 
 {% endblock %}

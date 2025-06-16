@@ -36,6 +36,12 @@ MONTHS_IT = [
 ]
 
 
+
+
+
+
+##  CALENDARIO
+
 class CalendarView(TemplateView):
     template_name = 'calendar_month.html'
 
@@ -122,6 +128,9 @@ class CalendarView(TemplateView):
 
 
 
+
+##  GESTIONE PERMESSI
+
 class PermessiAddView(LoginRequiredMixin, CreateView):
     model = PermessiRichiesta
     fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
@@ -162,9 +171,6 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         return initial
 
 
-
-
-
 class PermessiListaView(LoginRequiredMixin, ListView):
     model = PermessiRichiesta
     template_name = 'permessi_lista.html'
@@ -203,12 +209,10 @@ class PermessiListaView(LoginRequiredMixin, ListView):
         return ctx
 
 
-
-
-
 class PermessoUpdateView(LoginRequiredMixin, UpdateView):
     model = PermessiRichiesta
-    fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
+    form_class = PermessiForm 
+#    fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
     template_name = 'permessi_modifica.html'
 
     def get_queryset(self):
@@ -234,7 +238,9 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 
 
 
-##  TICKET
+
+##  RIEPILOGO PRESENZE
+
 @login_required
 def calcola_ticket_mese(request):
     anno = int(request.GET.get("anno", datetime.now().year))
@@ -243,7 +249,15 @@ def calcola_ticket_mese(request):
     start_date = date(anno, mese, 1)
     end_date = date(anno, mese, monthrange(anno, mese)[1])
 
-    dipendenti = Employee.objects.select_related("user")
+
+    ##  Se superuser, tutti. -- Se utente normale, solo sé stesso.
+    if request.user.is_superuser:
+        dipendenti = Employee.objects.select_related("user")
+    else:
+        dipendenti = Employee.objects.filter(user=request.user).select_related("user")
+
+
+
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
     festivita = Festivita.objects.all()
 

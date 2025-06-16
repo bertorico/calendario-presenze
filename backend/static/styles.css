@@ -16,6 +16,7 @@ body {
 
 
 
+
 /* Month */
 .month-overlay {
   transform: scale(0.85);
@@ -48,11 +49,20 @@ nav.navbar, .navbar {
 .navbar a:hover {
   color: #fff !important;
 }
+ 
+
+
+
 
 /* Container */
-.container-column {
+.display-column {
   display: flex;
   flex-direction: column;
+}
+
+.display-row {
+  display: flex;
+  flex-direction: row;
 }
 
 /* Titoli */
@@ -90,6 +100,26 @@ h1, h2, h3 {
 
 
 
+/* info-box */
+#info-box {
+  margin-left: 20%;
+}
+
+#info-toggle {
+  margin: -200px 0 0 535px !important;
+}
+
+.info-fade {
+  transition: opacity 0.4s ease;
+}
+.info-fade.show {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+/* --------------------------------------- */
+
+
+
 
 /* Tabella calendario */
 .table {
@@ -107,6 +137,7 @@ h1, h2, h3 {
 .table-bordered td, .table-bordered th {
   border: 1px solid #444;
 }
+
 
 /* Giorni del mese fuori dal mese corrente */
 .bg-light.text-muted {
@@ -138,11 +169,6 @@ h1, h2, h3 {
   table-layout: fixed;
 }
 
-
-td > div strong {
-  color: #ffffff;
-  font-size: large;
-}
 
 
 
@@ -217,4 +243,56 @@ input, select, textarea {
   border: 2px solid #f5d131 ;
   padding: 4px 10px;
   border-radius: 10px;
+}
+
+
+/* MODIFICA PERMESSO */
+
+.label-permesso {
+  margin-bottom: 10px;
+}
+
+#id_note {
+  height: 150px;
+}
+
+
+/* RIEPILOGO PRESENZE */
+
+.separator td {
+  height: 10px;
+  background-color: transparent !important;
+  border: none;
+}
+
+
+.img-wrapper {
+  position: relative;
+  width: 250px;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+/* Immagine sfocata sotto */
+.img-citius.blurred {
+  position: absolute;
+  width: 250px;
+  height: 160px;
+  object-fit: contain;
+  filter: blur(8px) brightness(0.7);
+  z-index: 1;
+  transform: scale(1.2); /* leggermente più grande per spingere la sfocatura fuori */
+}
+
+/* Immagine nitida sopra con margine di maschera */
+.img-citius.clear {
+  position: absolute;
+  margin-left: 15px;
+  width: 220px;
+  height: 145px;
+  object-fit: contain;
+  z-index: 2;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
 }

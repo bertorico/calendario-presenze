@@ -5,12 +5,33 @@
   <div class="container-md"
        style="min-width: 600px;
               width: 600px;">
-    <h1>Nuova Richiesta</h1>
+    
+    
+    <div class="position-relative" style="z-index: 10;">
+      <h1>Inserisci Richiesta di Permesso</h1>
+      
+      <button type="button" id="info-toggle"
+              class="btn btn-outline-info btn-sm mb-2"
+              title="Apri informazioni">ℹ️</button>
+
+      <div id="info-box"
+           class="alert alert-info shadow border-1 info-fade"
+           style="opacity: 0; pointer-events: none; position: fixed; top: 80px; right: 100px; width: 450px;">
+
+        Qui puoi inserire una richiesta di permesso o ferie.<br>
+        Se scegli <strong>ferie</strong>, l'orario sarà impostato in automatico.
+      </div>
+    </div>
+
+    
+    
     <form method="post">{% csrf_token %}
+      {% if user.is_superuser %}
       <div class="mb-3">
         <label for="id_employee">Dipendente</label>
         {{ form.employee|add_class:"form-select" }}
       </div>
+      {% endif %}
 
       <!-- Data -->
       <div class="mb-3">
@@ -78,6 +99,23 @@
     aggiornaOrario(); // esegui subito se precompilato
   });
 </script>
+
+
+
+
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleBtn = document.getElementById("info-toggle");
+    const infoBox = document.getElementById("info-box");
+
+    toggleBtn.addEventListener("click", function () {
+      infoBox.classList.toggle("show");
+    });
+  });
+</script>
+
 
 
 {% endblock %}

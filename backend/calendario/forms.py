@@ -16,3 +16,14 @@ class CustomLoginForm(AuthenticationForm):
             'placeholder': 'Password'
         })
     )
+
+
+class PermessiForm(forms.ModelForm):
+    class Meta:
+        model = PermessiRichiesta
+        fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
+        labels = {
+            'employee': 'Dipendente',
+            'date': 'Data',
+            'leave_type': 'Tipo di Permesso o Ferie',
+        }
