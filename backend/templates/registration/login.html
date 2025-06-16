@@ -1,0 +1,81 @@
+{# templates/registration/login.html #}
+{% extends 'main/base.html' %}
+
+{% block content %}
+
+<style>
+.container-login {
+  display: flex;
+  flex-direction: column;
+  max-width: 700px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background-color: #212529;
+  border-radius: 10px;
+  align-items: center;
+}
+#card-login {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  padding: 3rem 2rem;
+  background-color: #121212;
+  border-radius: 12px;
+  align-items: center;
+}
+.title {
+  margin-bottom: 40px;
+}
+.form-control {
+    text-align: center;
+    margin-bottom: 15px; /* Rimuove eventuali margini superiori predefiniti */
+    font-size: 100%;
+    color: aliceblue !important;
+}
+
+.form-control:focus {
+    outline: none; /* Rimuove il bordo predefinito */
+    box-shadow: 0 0 0 4px #edeeeeb0 !important; /* Aggiunge un bordo esterno rosso di 4px */
+    border: none !important;
+}
+.form-control::placeholder {
+    color: #fff !important;
+}
+
+.btn {
+    width: 160px;
+    margin-left: 40px;
+}
+</style>
+
+
+
+
+<div class="container-login">
+  <div class="card shadow" id="card-login">
+    <h2 class="title">Accedi</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-group mb-3">
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="form-group mb-4">
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+      <button type="submit" 
+              class="btn btn-dark">Accedi</button>
+    </form>
+  </div>
+</div>
+
+
+
+
+
+
+
+{% endblock %}

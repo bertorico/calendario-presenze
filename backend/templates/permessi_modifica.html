@@ -15,7 +15,11 @@
         </div>
       {% endfor %}
       <button class="btn btn-success">Salva</button>
+
+      {% if user.is_superuser %}
       <a href="{% url 'permesso_elimina' object.pk %}" class="btn btn-danger float-end">Elimina</a>
+      {% endif %}
+      
     </form>
   </div>
 

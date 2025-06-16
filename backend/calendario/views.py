@@ -1,14 +1,29 @@
 from django.shortcuts import render
 from django.http import HttpResponse
 from django.db.models import Sum, Q
-from django.views.generic import TemplateView, ListView, CreateView
+from django.views.generic import TemplateView, ListView, CreateView, UpdateView, DeleteView
 import calendar
 from calendar import monthrange
-from datetime import date, timedelta, datetime
-from django.urls import reverse_lazy
-from .models import *   
+from datetime import date, timedelta, datetime, time
+from django.urls import reverse_lazy, reverse
+from .models import *
+from .forms import *
 from collections import defaultdict
 from django.utils.timezone import now
+from django.contrib.auth.views import LoginView
+import logging
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django import forms
+from django.http import Http404
+
+
+
+
+# Login Custom
+class CustomLoginView(LoginView):
+    template_name = 'registration/login.html' 
+    authentication_form = CustomLoginForm
 
 
 
@@ -103,13 +118,35 @@ class CalendarView(TemplateView):
 
 
 
-from datetime import time
 
-class PermessiAddView(CreateView):
+
+
+class PermessiAddView(LoginRequiredMixin, CreateView):
     model = PermessiRichiesta
     fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
     template_name = 'permessi_inserimento.html'
     success_url = reverse_lazy('calendar_month')
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if not self.request.user.is_superuser:
+            # Nascondi il campo "employee" agli utenti normali
+            form.fields['employee'].widget = forms.HiddenInput()
+            try:
+                employee = Employee.objects.get(user=self.request.user)
+                form.fields['employee'].initial = employee.pk
+            except Employee.DoesNotExist:
+                raise Http404("Dipendente non trovato")
+        return form
+
+    def form_valid(self, form):
+        if not self.request.user.is_superuser:
+            try:
+                employee = Employee.objects.get(user=self.request.user)
+            except Employee.DoesNotExist:
+                raise Http404("Dipendente non trovato per l'utente attuale")
+            form.instance.employee = employee
+        return super().form_valid(form)
 
     def get_initial(self):
         initial = super().get_initial()
@@ -119,15 +156,15 @@ class PermessiAddView(CreateView):
                 initial['date'] = date.fromisoformat(data_str)
             except ValueError:
                 pass
-
-        # Imposta orario ferie di default
         initial['ora_inizio'] = time(8, 30)
-        initial['ora_fine']   = time(17, 0)
+        initial['ora_fine'] = time(17, 0)
         return initial
 
 
 
-class PermessiListaView(ListView):
+
+
+class PermessiListaView(LoginRequiredMixin, ListView):
     model = PermessiRichiesta
     template_name = 'permessi_lista.html'
     paginate_by = 20
@@ -135,6 +172,9 @@ class PermessiListaView(ListView):
     def get_queryset(self):
         qs = super().get_queryset().select_related("employee__user")
         q = self.request.GET
+
+        if not self.request.user.is_superuser:
+            qs = qs.filter(employee__user=self.request.user)
 
         if q.get("dipendente"):
             qs = qs.filter(employee_id=q.get("dipendente"))
@@ -148,30 +188,40 @@ class PermessiListaView(ListView):
 
         return qs
 
+
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["dipendenti"] = Employee.objects.select_related("user")
+        if self.request.user.is_superuser:
+            ctx["dipendenti"] = Employee.objects.select_related("user")
+        else:
+            ctx["dipendenti"] = Employee.objects.filter(user=self.request.user)
         ctx["mesi"] = range(1, 13)
         ctx["tipi"] = PermessiRichiesta.PERM_TYPE
         ctx["selected"] = self.request.GET
         return ctx
 
-from django.views.generic import UpdateView, DeleteView
-from django.urls import reverse
 
-class PermessoUpdateView(UpdateView):
+
+
+
+class PermessoUpdateView(LoginRequiredMixin, UpdateView):
     model = PermessiRichiesta
     fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
     template_name = 'permessi_modifica.html'
 
+    def get_queryset(self):
+        return PermessiRichiesta.objects.filter(employee__user=self.request.user)
     def get_success_url(self):
         return reverse('calendar_month')
 
 
-class PermessoDeleteView(DeleteView):
+class PermessoDeleteView(LoginRequiredMixin, DeleteView):
     model = PermessiRichiesta
     template_name = 'permessi_conferma_elimina.html'
 
+    def get_queryset(self):
+        return PermessiRichiesta.objects.filter(employee__user=self.request.user)
     def get_success_url(self):
         return reverse('calendar_month')
 
@@ -180,6 +230,7 @@ class PermessoDeleteView(DeleteView):
 
 
 ##  TICKET
+@login_required
 def calcola_ticket_mese(request):
     anno = int(request.GET.get("anno", datetime.now().year))
     mese = int(request.GET.get("mese", datetime.now().month))

@@ -145,3 +145,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+
+# Dove mandare l’utente non autenticato quando tenta di accedere a una view protetta
+LOGIN_URL = '/accounts/login/'         # (o la path nome/url name di LoginView)
+LOGIN_REDIRECT_URL = '/'               # (dove atterra dopo il login)
+LOGOUT_REDIRECT_URL = '/accounts/login/'  # (facoltativo, dopo il logout)
