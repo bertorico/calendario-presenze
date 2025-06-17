@@ -381,3 +381,33 @@ def calcola_ticket_mese(request):
     }
 
     return render(request, "ticket_riepilogo.html", context)
+
+
+def aggiorna_saldo_mensile(anno, mese):
+    from calendario.models import Employee, PermessiRichiesta, SaldoOre
+    from calendar import monthrange
+    from datetime import date
+
+    inizio = date(anno, mese, 1)
+    fine = date(anno, mese, monthrange(anno, mese)[1])
+
+    for emp in Employee.objects.all():
+        for tipo in ['rol', 'exfest', 'ferie']:
+            ore_permessi = PermessiRichiesta.objects.filter(
+                employee=emp,
+                leave_type=tipo,
+                date__range=(inizio, fine)
+            ).aggregate(tot=Sum('hours'))['tot'] or 0
+
+            # recupera ultimo saldo
+            ultimo = SaldoOre.objects.filter(employee=emp, tipo=tipo).order_by('-data_riferimento').first()
+            saldo_prec = ultimo.ore if ultimo else 0
+
+            nuovo_saldo = saldo_prec + 4.6 - ore_permessi
+
+            SaldoOre.objects.update_or_create(
+                employee=emp,
+                tipo=tipo,
+                data_riferimento=fine,
+                defaults={'ore': nuovo_saldo}
+            )

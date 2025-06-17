@@ -22,6 +22,8 @@ class Employee(models.Model):
         return (delta_mattina + delta_pom).seconds / 3600
 
 
+
+
 class PermessiRichiesta(models.Model):
     PERM_TYPE = [
         ('rol', 'ROL'),
@@ -59,10 +61,6 @@ class PermessiRichiesta(models.Model):
 
         self.hours = round(durata.total_seconds() / 3600, 2)
         super().save(*args, **kwargs)
-
-
-
-
 
 
 
@@ -126,7 +124,6 @@ class SmartWorkingChange(models.Model):
 
 
 
-
 class Festivita(models.Model):
     nome = models.CharField(max_length=100)
     data = models.DateField()
@@ -140,3 +137,26 @@ class Festivita(models.Model):
         if self.ricorrente:
             return f"{self.nome} – {self.data.strftime('%d/%m')} (ricorrente)"
         return f"{self.nome} – {self.data.strftime('%d/%m/%Y')}"
+
+
+
+
+
+class SaldoOre(models.Model):
+    TIPO = [
+        ('rol', 'ROL'),
+        ('exfest', 'Ex Festività'),
+        ('ferie', 'Ferie'),
+    ]
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    data_riferimento = models.DateField()
+    tipo = models.CharField(max_length=10, choices=TIPO)
+    ore = models.DecimalField(max_digits=6, decimal_places=2)
+
+    class Meta:
+        unique_together = ('employee', 'data_riferimento', 'tipo')
+        ordering = ['employee', 'tipo', '-data_riferimento']
+
+    def __str__(self):
+        return f"{self.employee} – {self.get_tipo_display()} al {self.data_riferimento}: {self.ore}h"

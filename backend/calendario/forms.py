@@ -27,3 +27,9 @@ class PermessiForm(forms.ModelForm):
             'date': 'Data',
             'leave_type': 'Tipo',
         }
+
+
+class SaldoOreForm(forms.ModelForm):
+    class Meta:
+        model = SaldoOre
+        fields = ['employee', 'data_riferimento', 'tipo', 'ore']
