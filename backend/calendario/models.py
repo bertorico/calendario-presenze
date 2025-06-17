@@ -24,7 +24,8 @@ class Employee(models.Model):
 
 class PermessiRichiesta(models.Model):
     PERM_TYPE = [
-        ('permesso', 'Permesso'),
+        ('rol', 'ROL'),
+        ('exfest', 'Exfest'),
         ('ferie',    'Ferie'),
         ('straordinario', 'Straordinario'),
     ]

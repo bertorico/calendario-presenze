@@ -108,7 +108,7 @@ class CalendarView(TemplateView):
 
         ctx["holidays"] = holidays_dict  # ⬅️ importante: ora è un dict!
      
-        ## --------------------s  
+        ## --------------------  
 
 
 
@@ -340,7 +340,7 @@ def calcola_ticket_mese(request):
             ore_std = emp.ore_giornaliere()
             permessi_giorno = permessi_map[emp.id].get(g, [])
 
-            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "permesso"])
+            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol"])
             ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
 
             ore_lavorate = round(ore_std - ore_perm, 1) if ore_std > ore_perm else 0
@@ -352,10 +352,16 @@ def calcola_ticket_mese(request):
 
             # RIGA P
             if permessi_giorno:
-                label = "".join("F" if p.leave_type == "ferie" else "P" for p in permessi_giorno if p.leave_type != "straordinario")
+                label = "".join(
+                    "F" if p.leave_type == "ferie" else
+                    "R" if p.leave_type == "rol" else
+                    "EX" if p.leave_type == "exfest" else ""
+                    for p in permessi_giorno if p.leave_type != "straordinario"
+                )
                 righe["P"].append(label)
             else:
                 righe["P"].append("")
+
 
             # RIGA T
             ticket_ok = 1 if ore_lavorate >= 4.5 else 0
