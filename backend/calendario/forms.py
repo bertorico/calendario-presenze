@@ -25,5 +25,5 @@ class PermessiForm(forms.ModelForm):
         labels = {
             'employee': 'Dipendente',
             'date': 'Data',
-            'leave_type': 'Tipo di Permesso o Ferie',
+            'leave_type': 'Tipo',
         }
