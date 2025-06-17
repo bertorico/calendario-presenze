@@ -112,7 +112,7 @@
             
 
 
-            
+
 
 
 
@@ -125,6 +125,29 @@
     <div class="display-column">
         <label id="label-note-presenze"><h5>Note:</h5></label>
         <input type="text" id="input-note-presenze">
+    </div>
+    <h4 class="mt-5">💼 Saldi Ore Attuali</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm text-center align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Dipendente</th>
+                    <th>ROL</th>
+                    <th>Ex Festività</th>
+                    <th>Ferie</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in riepilogo %}
+                <tr>
+                    <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
+                    <td>{{ r.saldo_rol }}</td>
+                    <td>{{ r.saldo_exfest }}</td>
+                    <td>{{ r.saldo_ferie }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 
 </div>

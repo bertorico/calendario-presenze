@@ -33,3 +33,9 @@ class SaldoOreForm(forms.ModelForm):
     class Meta:
         model = SaldoOre
         fields = ['employee', 'data_riferimento', 'tipo', 'ore']
+        labels = {
+            'employee': 'Dipendente',
+            'data_riferimento': 'Data riferimento',
+            'tipo': 'Tipo saldo',
+            'ore': 'Ore totali',
+        }

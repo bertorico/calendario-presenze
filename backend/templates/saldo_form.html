@@ -1,0 +1,20 @@
+{% extends 'main/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Saldo Ore{% endblock %}
+
+{% block content %}
+  <div class="container" style="max-width: 600px;">
+    <h1>Aggiorna Saldo Ore</h1>
+    <form method="post">{% csrf_token %}
+      {% for field in form %}
+        <div class="mb-3">
+          <label>{{ field.label }}</label>
+          {{ field|add_class:"form-control" }}
+        </div>
+      {% endfor %}
+      <button class="btn btn-success">Salva</button>
+      <a href="{% url 'ticket_riepilogo' %}" class="btn btn-secondary">Annulla</a>
+    </form>
+  </div>
+{% endblock %}

@@ -13,7 +13,7 @@ from django.utils.timezone import now
 from django.contrib.auth.views import LoginView
 import logging
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django import forms
 from django.http import Http404
 from django.core.mail import send_mail
@@ -370,6 +370,17 @@ def calcola_ticket_mese(request):
 
         riepilogo.append(righe)
 
+        # SALDI RECENTI
+        from calendario.models import SaldoOre
+
+        saldo_map = {}
+        for tipo in ['rol', 'exfest', 'ferie']:
+            saldo = SaldoOre.objects.filter(employee=emp, tipo=tipo, data_riferimento__lte=end_date).order_by('-data_riferimento').first()
+            saldo_map[tipo] = saldo.ore if saldo else 0
+
+        righe["saldo_rol"] = saldo_map['rol']
+        righe["saldo_exfest"] = saldo_map['exfest']
+        righe["saldo_ferie"] = saldo_map['ferie']
 
     context = {
         "riepilogo": riepilogo,
@@ -411,3 +422,15 @@ def aggiorna_saldo_mensile(anno, mese):
                 data_riferimento=fine,
                 defaults={'ore': nuovo_saldo}
             )
+
+
+
+
+class SaldoOreCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    model = SaldoOre
+    form_class = SaldoOreForm
+    template_name = 'saldo_form.html'
+    success_url = reverse_lazy('ticket_riepilogo')
+
+    def test_func(self):
+        return self.request.user.is_superuser
