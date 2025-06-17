@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      font-family: tahoma;
+      font-size: large; 
+    }
+    .mail-box {
+      border: 3px solid #6e6e6e;
+      border-radius: 6px;
+      width: 400px;
+      max-width: 400px; 
+      padding: 20px 30px 30px 40px;
+    }
+  </style>
+</head>
+<body>
+  <div class="mail-box">
+    <h2>Nuova Richiesta di Permesso</h2>
+    <p><strong>Dipendente:</strong> {{ dipendente }}</p>
+    <p><strong>Data:</strong> {{ data|date:"d/m/Y" }}</p>
+    <p><strong>Orario:</strong> dalle {{ inizio|time:"H:i" }} alle {{ fine|time:"H:i" }}</p>
+    <p><strong>Tipo:</strong> {{ tipo }}</p>
+    {% if note %}
+    <p><strong>Note:</strong> {{ note }}</p>
+    {% endif %}
+  </div>
+</body>
+</html>

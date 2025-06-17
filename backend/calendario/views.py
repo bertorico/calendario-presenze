@@ -16,6 +16,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django import forms
 from django.http import Http404
+from django.core.mail import send_mail
+from django.contrib.auth.models import User
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
 
 
 
@@ -133,20 +137,20 @@ class CalendarView(TemplateView):
 
 class PermessiAddView(LoginRequiredMixin, CreateView):
     model = PermessiRichiesta
-    fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
+    form_class = PermessiForm
     template_name = 'permessi_inserimento.html'
     success_url = reverse_lazy('calendar_month')
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if not self.request.user.is_superuser:
-            # Nascondi il campo "employee" agli utenti normali
-            form.fields['employee'].widget = forms.HiddenInput()
             try:
                 employee = Employee.objects.get(user=self.request.user)
-                form.fields['employee'].initial = employee.pk
             except Employee.DoesNotExist:
                 raise Http404("Dipendente non trovato")
+            # Elimina il campo employee del tutto (non serve nel form)
+            del form.fields['employee']
+            # Assegna dopo nel form_valid
         return form
 
     def form_valid(self, form):
@@ -156,7 +160,49 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
             except Employee.DoesNotExist:
                 raise Http404("Dipendente non trovato per l'utente attuale")
             form.instance.employee = employee
-        return super().form_valid(form)
+
+
+        response = super().form_valid(form)
+        
+        # invio mail inserimento permesso
+        try:
+            admin = User.objects.get(username='root')
+
+            MESI_IT = {
+                1: "gennaio", 2: "febbraio", 3: "marzo", 4: "aprile", 5: "maggio", 6: "giugno",
+                7: "luglio", 8: "agosto", 9: "settembre", 10: "ottobre", 11: "novembre", 12: "dicembre"
+            }
+
+            data = form.instance.date
+            data_it = f"{data.day} {MESI_IT[data.month]} {data.year}"
+            tipo = form.instance.get_leave_type_display().upper()
+            subject = f"{tipo} richiesto da {form.instance.employee.user.get_full_name()} per il {data_it}"
+            from_email = None
+            to = [admin.email]
+
+            # Contenuto testuale (opzionale)
+            text_content = f"Nuovo {form.instance.get_leave_type_display()} richiesto da {form.instance.employee.user.get_full_name()} per il {form.instance.date}."
+
+            # HTML
+            html_content = render_to_string("email/mail_permesso.html", {
+                'dipendente': form.instance.employee.user.get_full_name(),
+                'data': form.instance.date,
+                'inizio': form.instance.ora_inizio,
+                'fine': form.instance.ora_fine,
+                'tipo': form.instance.get_leave_type_display(),
+                'note': form.instance.note,
+            })
+
+            msg = EmailMultiAlternatives(subject, text_content, from_email, to)
+            msg.attach_alternative(html_content, "text/html")
+            msg.send()
+
+
+        except User.DoesNotExist:
+            pass
+
+
+        return response
 
     def get_initial(self):
         initial = super().get_initial()

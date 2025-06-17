@@ -18,14 +18,16 @@
            class="alert alert-info shadow border-1 info-fade"
            style="opacity: 0; pointer-events: none; position: fixed; top: 80px; right: 100px; width: 450px;">
 
-        Qui puoi inserire una richiesta di permesso o ferie.<br>
-        Se scegli <strong>ferie</strong>, l'orario sarà impostato in automatico.
+        Inserire una richiesta di permesso o ferie.<br>
+        Una volta salvato <b>non sarà possibile modificarlo o eliminarlo</b>, contattare Mirko per richiedere la cancellazione.
       </div>
     </div>
 
     
     
     <form method="post">{% csrf_token %}
+
+      <!-- Utente solo se Superuser -->
       {% if user.is_superuser %}
       <div class="mb-3">
         <label for="id_employee">Dipendente</label>
