@@ -3,46 +3,50 @@
 {% load time_filters %}
 {% block content %}
 
+  <div class="div-intestazione">
+    <h1>Permessi e Ferie</h1>
+    
 
-  <h1>Permessi e Ferie</h1>
-  <a href="{% url 'permesso_inserimento' %}" class="btn btn-primary mb-3">Nuova Richiesta</a>
+    <!-- Filtri -->
+    <form method="get" class="row g-2 mb-3" id="filter-form" style="width: 750px; margin-left: 100px;">
+      {% if user.is_superuser %}
+      <div class="col">
+        <select name="dipendente" class="form-select">
+          <option value="">-- Tutti i dipendenti --</option>
+          {% for emp in dipendenti %}
+            <option value="{{ emp.id }}" {% if emp.id|stringformat:"s" == selected.dipendente %}selected{% endif %}>
+              {{ emp.user.get_full_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="col">
+        <select name="mese" class="form-select">
+          <option value="">-- Tutti i mesi --</option>
+          {% for m in mesi %}
+            <option value="{{ m }}" {% if m|stringformat:"s" == selected.mese %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <select name="tipo" class="form-select">
+          <option value="">-- Tutti i tipi --</option>
+          {% for codice, nome in tipi %}
+            <option value="{{ codice }}" {% if codice == selected.tipo %}selected{% endif %}>
+              {{ nome }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col">
+        <a href="{% url 'permessi_lista' %}" class="btn btn-secondary">Reset</a>
+      </div>
 
-  <form method="get" class="row g-2 mb-3" id="filter-form">
-    {% if user.is_superuser %}
-    <div class="col">
-      <select name="dipendente" class="form-select">
-        <option value="">-- Tutti i dipendenti --</option>
-        {% for emp in dipendenti %}
-          <option value="{{ emp.id }}" {% if emp.id|stringformat:"s" == selected.dipendente %}selected{% endif %}>
-            {{ emp.user.get_full_name }}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-    {% endif %}
-    <div class="col">
-      <select name="mese" class="form-select">
-        <option value="">-- Tutti i mesi --</option>
-        {% for m in mesi %}
-          <option value="{{ m }}" {% if m|stringformat:"s" == selected.mese %}selected{% endif %}>{{ m }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col">
-      <select name="tipo" class="form-select">
-        <option value="">-- Tutti i tipi --</option>
-        {% for codice, nome in tipi %}
-          <option value="{{ codice }}" {% if codice == selected.tipo %}selected{% endif %}>
-            {{ nome }}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col">
-      <a href="{% url 'permessi_lista' %}" class="btn btn-secondary">Reset</a>
-    </div>
-  </form>
+    </form>
 
+    
+  </div>
 
 
 

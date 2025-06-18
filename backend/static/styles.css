@@ -43,11 +43,11 @@ nav.navbar, .navbar {
 }
 
 .navbar a {
-  color: #ccc !important;
+  color: #9d6eb8 !important;
 }
 
 .navbar a:hover {
-  color: #fff !important;
+  color: #5b3372 !important;
 }
  
 
@@ -70,6 +70,16 @@ h1, h2, h3 {
   color: #ffffff;
 }
 
+
+/* div intestazione */
+.div-intestazione {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    height: 150px;
+    margin: 0 0 20px 0;
+}
 
 
 /* Pulsanti */
@@ -265,7 +275,9 @@ input, select, textarea {
   border: none;
 }
 
-
+.div-note-presenze {
+  margin-bottom: 30px;
+}
 
 
 .img-wrapper {

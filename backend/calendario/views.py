@@ -439,13 +439,16 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
         return self.request.user.is_authenticated
 
-
     def get(self, request):
-        data_str = request.GET.get("data")
-        context = {}
+        mese = request.GET.get("mese")
+        anno = request.GET.get("anno")
+        context = {
+            "mesi": range(1, 13),
+            "oggi": date.today()
+        }
 
-        if data_str:
-            data_rif = date.fromisoformat(data_str)
+        if mese and anno:
+            data_rif = date(int(anno), int(mese), 1)
             if request.user.is_superuser:
                 dipendenti = Employee.objects.all()
             else:
@@ -455,7 +458,6 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
 
             for emp in dipendenti:
                 for tipo in tipi:
-                    # Recupera o crea saldo
                     saldo_obj, created = SaldoOre.objects.get_or_create(
                         employee=emp,
                         tipo=tipo,
@@ -463,18 +465,7 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                         defaults={'ore': 0}
                     )
 
-                    # Se saldo è nuovo o ancora a zero, copia dal precedente
                     if created or saldo_obj.ore in [0, None]:
-                        saldo_precedente = SaldoOre.objects.filter(
-                            employee=emp,
-                            tipo=tipo,
-                            data_riferimento__lt=data_rif
-                        ).order_by('-data_riferimento').first()
-                        if saldo_precedente:
-                            saldo_obj.ore = saldo_precedente.ore
-                            saldo_obj.save()
-
-                        # Trova il saldo più recente prima della data
                         saldo_precedente = SaldoOre.objects.filter(
                             employee=emp,
                             tipo=tipo,
@@ -488,18 +479,13 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             SaldoFormSet = modelformset_factory(
                 SaldoOre, form=SaldoOreForm, extra=0, can_delete=False
             )
-            
-            # Filtra per dipendente
-            if request.user.is_superuser:
-                queryset = SaldoOre.objects.filter(data_riferimento=data_rif)
-            else:
-                queryset = SaldoOre.objects.filter(data_riferimento=data_rif, employee__user=request.user)
-
+            queryset = SaldoOre.objects.filter(
+                data_riferimento=data_rif,
+                employee__in=dipendenti
+            )
             context["form"] = SaldoFormSet(queryset=queryset)
 
-        return render(request, self.template_name, context)  
-
-
+        return render(request, self.template_name, context)
 
     def post(self, request):
         SaldoFormSet = modelformset_factory(

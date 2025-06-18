@@ -5,14 +5,26 @@
 
 {% block content %}
 <div class="container" style="max-width: 900px;">
-  <h2>Saldi di Inizio Mese</h2>
+  <div class="div-intestazione">
+    <h2>Saldi di Inizio Mese</h2>
 
-  <!-- FILTRO PER DATA -->
-  <form method="get" class="mb-3">
-    <label for="data">Data di riferimento:</label>
-    <input type="date" name="data" id="data" class="form-control" value="{{ request.GET.data }}">
-    <button class="btn btn-primary mt-2">Carica Saldi</button>
-  </form>
+    <!-- FILTRO PER MESE E ANNO -->
+    <form method="get" class="mb-3 d-flex gap-2 align-items-end">
+      <div>
+        <label for="mese">Mese:</label>
+        <select name="mese" id="mese" class="form-select">
+          {% for i in mesi %}
+            <option value="{{ i }}" {% if i == oggi.month %}selected{% endif %}>{{ i }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="anno">Anno:</label>
+        <input type="number" name="anno" id="anno" class="form-control" value="{{ oggi.year }}">
+      </div>
+      <button class="btn btn-primary">Carica Saldi</button>
+    </form>
+  </div>
 
   {% if form %}
   <form method="post">
@@ -45,7 +57,6 @@
           </tr>
         {% endfor %}
       </tbody>
-
     </table>
 
     <button class="btn btn-success">Salva</button>
@@ -54,12 +65,9 @@
   {% endif %}
 </div>
 
-
 <style>
   select[name$="employee"], select[name$="tipo"] {
     display: none;
   }
 </style>
-
-
 {% endblock %}
