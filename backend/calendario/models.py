@@ -153,6 +153,17 @@ class SaldoOre(models.Model):
     data_riferimento = models.DateField()
     tipo = models.CharField(max_length=10, choices=TIPO)
     ore = models.DecimalField(max_digits=6, decimal_places=2)
+    ORIGINE_CHOICES = [
+        ('manuale', 'Manuale'),
+        ('copiato', 'Copiato da mese precedente'),
+    ]
+
+    origine = models.CharField(
+        max_length=20,
+        choices=ORIGINE_CHOICES,
+        default='manuale'
+    )
+
 
     class Meta:
         unique_together = ('employee', 'data_riferimento', 'tipo')

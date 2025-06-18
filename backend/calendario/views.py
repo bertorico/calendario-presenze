@@ -19,8 +19,11 @@ from django.http import Http404
 from django.core.mail import send_mail
 from django.contrib.auth.models import User
 from django.core.mail import EmailMultiAlternatives
+from django.forms import modelformset_factory
+from django.views.generic.edit import FormView
 from django.template.loader import render_to_string
-
+from django.views import View
+from django.shortcuts import redirect
 
 
 
@@ -38,7 +41,6 @@ MONTHS_IT = [
     "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
     "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
 ]
-
 
 
 
@@ -288,7 +290,7 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 ##  RIEPILOGO PRESENZE
 
 @login_required
-def calcola_ticket_mese(request):
+def calcola_presenze_mese(request):
     anno = int(request.GET.get("anno", datetime.now().year))
     mese = int(request.GET.get("mese", datetime.now().month))
 
@@ -373,14 +375,45 @@ def calcola_ticket_mese(request):
         # SALDI RECENTI
         from calendario.models import SaldoOre
 
-        saldo_map = {}
-        for tipo in ['rol', 'exfest', 'ferie']:
-            saldo = SaldoOre.objects.filter(employee=emp, tipo=tipo, data_riferimento__lte=end_date).order_by('-data_riferimento').first()
-            saldo_map[tipo] = saldo.ore if saldo else 0
+        saldo_inizio = {}
+        saldo_fine = {}
 
-        righe["saldo_rol"] = saldo_map['rol']
-        righe["saldo_exfest"] = saldo_map['exfest']
-        righe["saldo_ferie"] = saldo_map['ferie']
+        for tipo in ['rol', 'exfest', 'ferie']:
+            # Ultimo saldo prima del mese corrente
+            saldo_record = SaldoOre.objects.filter(
+                employee=emp, tipo=tipo,
+                data_riferimento__lte=start_date
+            ).order_by('-data_riferimento').first()
+            ore_inizio = saldo_record.ore if saldo_record else 0
+
+            ore_usate = permessi.filter(employee=emp, leave_type=tipo).aggregate(tot=Sum('hours'))['tot'] or 0
+            ore_fine = round(float(ore_inizio or 0) + 4.6 - float(ore_usate or 0), 2)
+
+            saldo_inizio[tipo] = ore_inizio
+            saldo_fine[tipo] = ore_fine
+
+
+            # Salva saldo fine mese nel DB, se non esiste
+            fine_mese = end_date
+            SaldoOre.objects.update_or_create(
+                employee=emp,
+                tipo=tipo,
+                data_riferimento=fine_mese,
+                defaults={
+                    'ore': ore_fine,
+                    'origine': 'copiato'
+                }
+            )
+
+
+
+        righe["inizio_rol"] = saldo_inizio['rol']
+        righe["inizio_exfest"] = saldo_inizio['exfest']
+        righe["inizio_ferie"] = saldo_inizio['ferie']
+        righe["fine_rol"] = saldo_fine['rol']
+        righe["fine_exfest"] = saldo_fine['exfest']
+        righe["fine_ferie"] = saldo_fine['ferie']
+
 
     context = {
         "riepilogo": riepilogo,
@@ -391,46 +424,97 @@ def calcola_ticket_mese(request):
         "mesi": list(enumerate(MONTHS_IT))[1:]
     }
 
-    return render(request, "ticket_riepilogo.html", context)
-
-
-def aggiorna_saldo_mensile(anno, mese):
-    from calendario.models import Employee, PermessiRichiesta, SaldoOre
-    from calendar import monthrange
-    from datetime import date
-
-    inizio = date(anno, mese, 1)
-    fine = date(anno, mese, monthrange(anno, mese)[1])
-
-    for emp in Employee.objects.all():
-        for tipo in ['rol', 'exfest', 'ferie']:
-            ore_permessi = PermessiRichiesta.objects.filter(
-                employee=emp,
-                leave_type=tipo,
-                date__range=(inizio, fine)
-            ).aggregate(tot=Sum('hours'))['tot'] or 0
-
-            # recupera ultimo saldo
-            ultimo = SaldoOre.objects.filter(employee=emp, tipo=tipo).order_by('-data_riferimento').first()
-            saldo_prec = ultimo.ore if ultimo else 0
-
-            nuovo_saldo = saldo_prec + 4.6 - ore_permessi
-
-            SaldoOre.objects.update_or_create(
-                employee=emp,
-                tipo=tipo,
-                data_riferimento=fine,
-                defaults={'ore': nuovo_saldo}
-            )
+    return render(request, "presenze_riepilogo.html", context)
 
 
 
 
-class SaldoOreCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
-    model = SaldoOre
-    form_class = SaldoOreForm
-    template_name = 'saldo_form.html'
-    success_url = reverse_lazy('ticket_riepilogo')
+
+
+
+class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
+    template_name = 'saldo_iniziale.html'
+    success_url = reverse_lazy('presenze_riepilogo')
 
     def test_func(self):
-        return self.request.user.is_superuser
+        return self.request.user.is_authenticated
+
+
+    def get(self, request):
+        data_str = request.GET.get("data")
+        context = {}
+
+        if data_str:
+            data_rif = date.fromisoformat(data_str)
+            if request.user.is_superuser:
+                dipendenti = Employee.objects.all()
+            else:
+                dipendenti = Employee.objects.filter(user=request.user)
+
+            tipi = ['rol', 'exfest', 'ferie']
+
+            for emp in dipendenti:
+                for tipo in tipi:
+                    # Recupera o crea saldo
+                    saldo_obj, created = SaldoOre.objects.get_or_create(
+                        employee=emp,
+                        tipo=tipo,
+                        data_riferimento=data_rif,
+                        defaults={'ore': 0}
+                    )
+
+                    # Se saldo è nuovo o ancora a zero, copia dal precedente
+                    if created or saldo_obj.ore in [0, None]:
+                        saldo_precedente = SaldoOre.objects.filter(
+                            employee=emp,
+                            tipo=tipo,
+                            data_riferimento__lt=data_rif
+                        ).order_by('-data_riferimento').first()
+                        if saldo_precedente:
+                            saldo_obj.ore = saldo_precedente.ore
+                            saldo_obj.save()
+
+                        # Trova il saldo più recente prima della data
+                        saldo_precedente = SaldoOre.objects.filter(
+                            employee=emp,
+                            tipo=tipo,
+                            data_riferimento__lt=data_rif
+                        ).order_by('-data_riferimento').first()
+                        if saldo_precedente:
+                            saldo_obj.ore = saldo_precedente.ore
+                            saldo_obj.origine = 'copiato'
+                            saldo_obj.save()
+
+            SaldoFormSet = modelformset_factory(
+                SaldoOre, form=SaldoOreForm, extra=0, can_delete=False
+            )
+            
+            # Filtra per dipendente
+            if request.user.is_superuser:
+                queryset = SaldoOre.objects.filter(data_riferimento=data_rif)
+            else:
+                queryset = SaldoOre.objects.filter(data_riferimento=data_rif, employee__user=request.user)
+
+            context["form"] = SaldoFormSet(queryset=queryset)
+
+        return render(request, self.template_name, context)  
+
+
+
+    def post(self, request):
+        SaldoFormSet = modelformset_factory(
+            SaldoOre,
+            form=SaldoOreForm,
+            extra=0,
+            can_delete=False
+        )
+        formset = SaldoFormSet(request.POST)
+        if formset.is_valid():
+            for form in formset:
+                saldo = form.save(commit=False)
+                if request.user.is_superuser or saldo.employee.user == request.user:
+                    saldo.save()
+            return redirect(self.success_url)
+        else:
+            print(formset.errors)
+        return render(request, self.template_name, {'form': formset})
