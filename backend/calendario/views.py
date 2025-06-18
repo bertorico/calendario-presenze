@@ -468,17 +468,19 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                         employee=emp,
                         tipo=tipo,
                         data_riferimento=data_rif,
-                        defaults={'ore': 0}
+                        defaults={'ore': 0, 'ore_godute': 0}
                     )
-                    if created or saldo_obj.ore in [0, None]:
-                        saldo_precedente = SaldoOre.objects.filter(
+                    # se è stato appena creato, copio sia ore sia ore_godute dal mese precedente
+                    if created:
+                        prev = SaldoOre.objects.filter(
                             employee=emp,
                             tipo=tipo,
                             data_riferimento__lt=data_rif
                         ).order_by('-data_riferimento').first()
-                        if saldo_precedente:
-                            saldo_obj.ore = saldo_precedente.ore
-                            saldo_obj.origine = 'copiato'
+                        if prev:
+                            saldo_obj.ore           = prev.ore
+                            saldo_obj.ore_godute    = prev.ore_godute or 0
+                            saldo_obj.origine       = 'copiato'
                             saldo_obj.save()
 
             SaldoFormSet = modelformset_factory(

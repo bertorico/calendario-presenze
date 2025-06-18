@@ -11,41 +11,48 @@ getcontext().prec = 10
 
 class BalanceCalculator:
     """
-    Classe per calcolare saldi iniziali, ore maturate, ore godute (automatiche + manuali) e saldo finale.
+    Calcola per ogni tipo ('rol','exfest','ferie'):
+      - saldo iniziale (ore + ore_godute manuali) preso al 1° del mese
+      - ore maturate da gennaio a fine mese
+      - ore godute = automatiche (PermessiRichiesta) + manuali
+      - saldo finale = inizio + maturate - godute
     """
     def __init__(self, employee, year, month):
-        self.emp = employee
-        self.year = year
-        self.month = month
-        self.start_of_year = date(year, 1, 1)
-        # data di riferimento = ultimo giorno del mese selezionato
-        self.ref_date = date(year, month, monthrange(year, month)[1])
+        self.emp            = employee
+        self.year           = year
+        self.month          = month
+        # rimane per sommare i permessi automatici da gennaio
+        self.start_of_year  = date(year, 1, 1)
+        # **NUOVO**: servirà per pescare il saldo più recente fino all'inizio del mese
+        self.start_of_month = date(year, month, 1)
+        self.ref_date       = date(year, month, monthrange(year, month)[1])
 
     def get_initial(self, tipo):
         """
-        Ritorna (saldo_ore_iniziali, ore_godute_manuali) basati sul record SaldoOre più recente <= inizio anno.
+        Prendo l'ultimo SaldoOre <= al PRIMO GIORNO del mese selezionato,
+        così leggo sia 'ore' (saldo iniziale) sia 'ore_godute' (manuali).
         """
         rec = SaldoOre.objects.filter(
             employee=self.emp,
             tipo=tipo,
-            data_riferimento__lte=self.start_of_year
+            data_riferimento__lte=self.start_of_month
         ).order_by('-data_riferimento').first()
 
         if rec:
-            return Decimal(rec.ore), Decimal(rec.ore_godute)
+            return Decimal(rec.ore), Decimal(rec.ore_godute or 0)
         return Decimal('0'), Decimal('0')
 
     def get_accrued(self, tipo):
         """
-        Calcola le ore maturate da gennaio fino al mese corrente.
-        calcola_ore_maturate_mese restituisce il rate mensile.
+        Ore maturate da gennaio fino al mese corrente
+        (rate mensile * numero di mesi).
         """
-        mensile = Decimal(str(calcola_ore_maturate_mese(self.emp, tipo)))
-        return mensile * Decimal(self.month)
+        rate_mensile = Decimal(str(calcola_ore_maturate_mese(self.emp, tipo)))
+        return rate_mensile * Decimal(self.month)
 
     def get_consumed(self, tipo):
         """
-        Calcola le ore godute (automatiche da PermessiRichiesta) da gennaio fino a fine mese.
+        Ore godute automatiche (PermessiRichiesta) da gennaio a fine mese.
         """
         used = PermessiRichiesta.objects.filter(
             employee=self.emp,
@@ -55,27 +62,18 @@ class BalanceCalculator:
         return Decimal(used)
 
     def calculate(self):
-        """
-        Restituisce un dizionario per ciascun tipo ('rol', 'exfest', 'ferie') con:
-          - inizio: saldo iniziale
-          - maturate: ore maturate da inizio anno
-          - godute: ore godute automatiche + manuali
-          - fine: saldo finale (inizio + maturate - godute)
-        """
         risultati = {}
         for tipo in ['rol', 'exfest', 'ferie']:
             init_ore, init_manual = self.get_initial(tipo)
-            accrued = self.get_accrued(tipo)
-            consumed_auto = self.get_consumed(tipo)
-            # totale ore godute = automatiche + manuali
-            total_consumed = consumed_auto + init_manual
-            # saldo finale = saldo iniziale + maturate - totale godute
-            fine = init_ore + accrued - total_consumed
+            maturate   = self.get_accrued(tipo)
+            auto       = self.get_consumed(tipo)
+            tot_godute = auto + init_manual
+            fine       = init_ore + maturate - tot_godute
 
             risultati[tipo] = {
-                'inizio': init_ore,
-                'maturate': accrued,
-                'godute': total_consumed,
-                'fine': fine
+                'inizio':   init_ore,
+                'maturate': maturate,
+                'godute':   tot_godute,
+                'fine':     fine,
             }
         return risultati
