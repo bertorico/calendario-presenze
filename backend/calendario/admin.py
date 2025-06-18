@@ -4,7 +4,7 @@ from .models import *
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ('user', 'matricola')
+    list_display = ('user', 'data_assunzione')
 
 
 

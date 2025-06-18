@@ -284,6 +284,23 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 
 
 
+def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> float:
+    if tipo == "ferie":
+        return 173 / 12  # ≈ 14.41666667
+    elif tipo == "exfest":
+        return 32 / 12  # ≈ 2.66666667
+    elif tipo == "rol":
+        if not emp.data_assunzione:
+            return 0
+        anni = (date.today() - emp.data_assunzione).days // 365
+        if anni <= 2:
+            return 0
+        elif 3 <= anni <= 4:
+            return 56 / 12 / 2  # metà maturazione
+        elif anni >= 5:
+            return 56 / 12
+    return 0
+
 
 
 
@@ -387,7 +404,9 @@ def calcola_presenze_mese(request):
             ore_inizio = saldo_record.ore if saldo_record else 0
 
             ore_usate = permessi.filter(employee=emp, leave_type=tipo).aggregate(tot=Sum('hours'))['tot'] or 0
-            ore_fine = round(float(ore_inizio or 0) + 4.6 - float(ore_usate or 0), 2)
+            maturate = calcola_ore_maturate_mese(emp, tipo)
+            ore_fine = round(float(ore_inizio or 0) + maturate - float(ore_usate or 0), 2)
+
 
             saldo_inizio[tipo] = ore_inizio
             saldo_fine[tipo] = ore_fine

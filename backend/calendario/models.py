@@ -3,8 +3,8 @@ from django.contrib.auth.models import User
 from datetime import datetime, date, timedelta, time
 
 class Employee(models.Model):
-    user        = models.OneToOneField(User, on_delete=models.CASCADE)
-    matricola   = models.CharField(max_length=20, unique=True)
+    user                  = models.OneToOneField(User, on_delete=models.CASCADE)
+    data_assunzione       = models.DateField(null=True, blank=True)
 
     # Orario standard (fisso per tutti per ora)
     orario_inizio_mattina = models.TimeField(default="08:30")
@@ -13,7 +13,7 @@ class Employee(models.Model):
     orario_fine_pom       = models.TimeField(default="17:00")
 
     def __str__(self):
-        return f"{self.user.get_full_name()} ({self.matricola})"
+        return f"{self.user.get_full_name()}"
 
     def ore_giornaliere(self):
         today = date.today()
