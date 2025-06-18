@@ -416,6 +416,30 @@ def calcola_presenze_mese(request):
 
             righe[f"maturate_{tipo}"] = maturate_totali_annuali  # ore maturate annuali per tabella presenze
 
+            # Calcola ore godute da inizio anno fino a fine mese corrente + somma con quelle salvate.
+            # 1) Prendo il saldo iniziale più recente (può contenere ore_godute manuali)
+            saldo_iniziale = SaldoOre.objects.filter(
+                employee=emp,
+                tipo=tipo,
+                data_riferimento__lte=start_date
+            ).order_by('-data_riferimento').first()
+     
+            ore_godute_manuali = float(saldo_iniziale.ore_godute) if saldo_iniziale and saldo_iniziale.ore_godute else 0
+
+            # 2) Uso la sua data_riferimento come inizio per sommare i permessi
+            data_inizio_permessi = saldo_iniziale.data_riferimento if saldo_iniziale else start_date
+            permessi_usati = PermessiRichiesta.objects.filter(
+                employee=emp,
+                leave_type=tipo,
+                date__range=(data_inizio_permessi, end_date)
+            ).aggregate(tot=Sum('hours'))['tot'] or 0
+
+            # 3) Totale ore godute = manuale + permessi da data_inizio_permessi
+            righe[f"goduto_{tipo}"] = ore_godute_manuali + float(permessi_usati)
+
+            # ------------------------------------------------------------
+
+
             fine_mese = end_date
             SaldoOre.objects.update_or_create(
                 employee=emp,
@@ -454,8 +478,6 @@ def calcola_presenze_mese(request):
 
 
 
-
-
 class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
     template_name = 'saldo_iniziale.html'
     success_url = reverse_lazy('presenze_riepilogo')
@@ -468,11 +490,15 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         anno = request.GET.get("anno")
         context = {
             "mesi": range(1, 13),
-            "oggi": date.today()
+            "oggi": date.today(),
+            "godute_map": {},  # valore di default per sicurezza
         }
 
         if mese and anno:
-            data_rif = date(int(anno), int(mese), 1)
+            mese = int(mese)
+            anno = int(anno)
+
+            data_rif = date(anno, mese, 1)
             if request.user.is_superuser:
                 dipendenti = Employee.objects.all()
             else:
@@ -480,6 +506,7 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
 
             tipi = ['rol', 'exfest', 'ferie']
 
+            # Genera o copia saldi precedenti
             for emp in dipendenti:
                 for tipo in tipi:
                     saldo_obj, created = SaldoOre.objects.get_or_create(
@@ -488,7 +515,6 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                         data_riferimento=data_rif,
                         defaults={'ore': 0}
                     )
-
                     if created or saldo_obj.ore in [0, None]:
                         saldo_precedente = SaldoOre.objects.filter(
                             employee=emp,
@@ -509,6 +535,18 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             )
             context["form"] = SaldoFormSet(queryset=queryset)
 
+            # Calcola ore godute da inizio anno fino alla fine del mese selezionato
+            inizio_anno = date(anno, 1, 1)
+            fine_mese = date(anno, mese, monthrange(anno, mese)[1])
+            permessi = PermessiRichiesta.objects.filter(date__range=(inizio_anno, fine_mese))
+
+            godute_map = defaultdict(lambda: defaultdict(float))
+            for p in permessi:
+                godute_map[p.employee_id][p.leave_type] += float(p.hours)
+
+
+            context["godute_map"] = godute_map
+
         return render(request, self.template_name, context)
 
     def post(self, request):
@@ -523,8 +561,9 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             for form in formset:
                 saldo = form.save(commit=False)
                 if request.user.is_superuser or saldo.employee.user == request.user:
+                    # Assicurati che anche ore_godute venga salvato
+                    if "ore_godute" in form.cleaned_data:
+                        saldo.ore_godute = form.cleaned_data["ore_godute"]
                     saldo.save()
             return redirect(self.success_url)
-        else:
-            print(formset.errors)
         return render(request, self.template_name, {'form': formset})

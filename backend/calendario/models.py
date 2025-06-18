@@ -153,6 +153,12 @@ class SaldoOre(models.Model):
     data_riferimento = models.DateField()
     tipo = models.CharField(max_length=10, choices=TIPO)
     ore = models.DecimalField(max_digits=10, decimal_places=7)
+    ore_godute = models.DecimalField(  
+        max_digits=10,
+        decimal_places=7,
+        default=0,
+        verbose_name="Ore godute manuali"
+    )
 
     ORIGINE_CHOICES = [
         ('manuale', 'Manuale'),

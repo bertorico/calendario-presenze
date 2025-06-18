@@ -32,10 +32,11 @@ class PermessiForm(forms.ModelForm):
 class SaldoOreForm(forms.ModelForm):
     class Meta:
         model = SaldoOre
-        fields = ['employee', 'data_riferimento', 'tipo', 'ore']
+        fields = ['employee', 'data_riferimento', 'tipo', 'ore', 'ore_godute']
         labels = {
             'employee': 'Dipendente',
             'data_riferimento': 'Data riferimento',
             'tipo': 'Tipo saldo',
             'ore': 'Ore totali',
+            'ore_godute': 'Ore godute manuali',
         }

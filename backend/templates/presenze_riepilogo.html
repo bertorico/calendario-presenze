@@ -132,23 +132,23 @@
         <thead class="table-light">
             <tr>
                 <th rowspan="2">Dipendente</th>
-                <th colspan="3">ROL</th>
-                <th colspan="3">Ex Festività</th>
-                <th colspan="3">Ferie</th>
+                <th colspan="4">ROL</th>
+                <th colspan="4">Ex Festività</th>
+                <th colspan="4">Ferie</th>
             </tr>
             <tr>
-                <th>Inizio</th><th>Maturate</th><th>Fine</th>
-                <th>Inizio</th><th>Maturate</th><th>Fine</th>
-                <th>Inizio</th><th>Maturate</th><th>Fine</th>
+                <th>Inizio M</th><th>Maturate</th><th>Godute</th><th>Fine</th>
+                <th>Inizio M</th><th>Maturate</th><th>Godute</th><th>Fine</th>
+                <th>Inizio M</th><th>Maturate</th><th>Godute</th><th>Fine</th>
             </tr>
         </thead>
         <tbody>
             {% for r in riepilogo %}
             <tr>
                 <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
-                <td>{{ r.inizio_rol|floatformat:5 }}</td><td>{{ r.maturate_rol|floatformat:5 }}</td><td>{{ r.fine_rol|floatformat:5 }}</td>
-                <td>{{ r.inizio_exfest|floatformat:5 }}</td><td>{{ r.maturate_exfest|floatformat:5 }}</td><td>{{ r.fine_exfest|floatformat:5 }}</td>
-                <td>{{ r.inizio_ferie|floatformat:5 }}</td><td>{{ r.maturate_ferie|floatformat:5 }}</td><td>{{ r.fine_ferie|floatformat:5 }}</td>
+                <td>{{ r.inizio_rol|floatformat:5 }}</td><td>{{ r.maturate_rol|floatformat:5 }}</td><td>{{ r.goduto_rol|floatformat:5 }}</td><td>{{ r.fine_rol|floatformat:5 }}</td>
+                <td>{{ r.inizio_exfest|floatformat:5 }}</td><td>{{ r.maturate_exfest|floatformat:5 }}</td><td>{{ r.goduto_exfest|floatformat:5 }}</td><td>{{ r.fine_exfest|floatformat:5 }}</td>
+                <td>{{ r.inizio_ferie|floatformat:5 }}</td><td>{{ r.maturate_ferie|floatformat:5 }}</td><td>{{ r.goduto_ferie|floatformat:5 }}</td><td>{{ r.fine_ferie|floatformat:5 }}</td>
             </tr>
             {% endfor %}
         </tbody>
