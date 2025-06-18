@@ -124,36 +124,65 @@
 
 
 
-    <!-- TABELLA ORE -->
-
+    <!-- TABELLA SALDI ORE -->
     <h4 class="mt-5">💼 Saldi Ore</h4>
     <div class="table-responsive">
-    <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
+      <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
         <thead class="table-light">
-            <tr>
-                <th rowspan="2">Dipendente</th>
-                <th colspan="4">ROL</th>
-                <th colspan="4">Ex Festività</th>
-                <th colspan="4">Ferie</th>
-            </tr>
-            <tr>
-                <th>Inizio M</th><th>Maturate</th><th>Godute</th><th>Fine</th>
-                <th>Inizio M</th><th>Maturate</th><th>Godute</th><th>Fine</th>
-                <th>Inizio M</th><th>Maturate</th><th>Godute</th><th>Fine</th>
-            </tr>
+          <!-- Prima riga: nome dipendente + intestazioni per tipo -->
+          <tr>
+            <th rowspan="2" class="text-start">Dipendente</th>
+            <th colspan="4">ROL</th>
+            <th colspan="4">Ex Festività</th>
+            <th colspan="4">Ferie</th>
+          </tr>
+          <!-- Seconda riga: i quattro campi per ogni tipo -->
+          <tr>
+            <th>Inizio</th>
+            <th>Maturate</th>
+            <th>Godute</th>
+            <th>Fine</th>
+
+            <th>Inizio</th>
+            <th>Maturate</th>
+            <th>Godute</th>
+            <th>Fine</th>
+
+            <th>Inizio</th>
+            <th>Maturate</th>
+            <th>Godute</th>
+            <th>Fine</th>
+          </tr>
         </thead>
         <tbody>
-            {% for r in riepilogo %}
+          {% for r in riepilogo %}
             <tr>
-                <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
-                <td>{{ r.inizio_rol|floatformat:5 }}</td><td>{{ r.maturate_rol|floatformat:5 }}</td><td>{{ r.goduto_rol|floatformat:5 }}</td><td>{{ r.fine_rol|floatformat:5 }}</td>
-                <td>{{ r.inizio_exfest|floatformat:5 }}</td><td>{{ r.maturate_exfest|floatformat:5 }}</td><td>{{ r.goduto_exfest|floatformat:5 }}</td><td>{{ r.fine_exfest|floatformat:5 }}</td>
-                <td>{{ r.inizio_ferie|floatformat:5 }}</td><td>{{ r.maturate_ferie|floatformat:5 }}</td><td>{{ r.goduto_ferie|floatformat:5 }}</td><td>{{ r.fine_ferie|floatformat:5 }}</td>
+              <!-- Nome -->
+              <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
+
+              <!-- ROL -->
+              <td>{{ r.inizio_rol|floatformat:5 }}</td>
+              <td>{{ r.maturate_rol|floatformat:5 }}</td>
+              <td>{{ r.goduto_rol|floatformat:5 }}</td>
+              <td>{{ r.fine_rol|floatformat:5 }}</td>
+
+              <!-- Ex Festività -->
+              <td>{{ r.inizio_exfest|floatformat:5 }}</td>
+              <td>{{ r.maturate_exfest|floatformat:5 }}</td>
+              <td>{{ r.goduto_exfest|floatformat:5 }}</td>
+              <td>{{ r.fine_exfest|floatformat:5 }}</td>
+
+              <!-- Ferie -->
+              <td>{{ r.inizio_ferie|floatformat:5 }}</td>
+              <td>{{ r.maturate_ferie|floatformat:5 }}</td>
+              <td>{{ r.goduto_ferie|floatformat:5 }}</td>
+              <td>{{ r.fine_ferie|floatformat:5 }}</td>
             </tr>
-            {% endfor %}
+          {% endfor %}
         </tbody>
-    </table>
+      </table>
     </div>
+
 
 
     <div class="display-column div-note-presenze">

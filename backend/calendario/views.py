@@ -25,7 +25,7 @@ from django.template.loader import render_to_string
 from django.views import View
 from django.shortcuts import redirect
 from decimal import Decimal, getcontext
-
+from .services import BalanceCalculator
 
 
 # Login Custom
@@ -285,6 +285,15 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 
 
 
+
+
+
+
+##  RIEPILOGO PRESENZE
+
+
+
+
 def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> float:
     if tipo == "ferie":
         return 173 / 12  # ≈ 14.41666667  ≈ 
@@ -305,72 +314,84 @@ def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> float:
 
 
 
-##  RIEPILOGO PRESENZE
 
 @login_required
 def calcola_presenze_mese(request):
-    anno = int(request.GET.get("anno", datetime.now().year))
-    mese = int(request.GET.get("mese", datetime.now().month))
+    """
+    View che calcola e visualizza il riepilogo delle presenze mensili per ogni dipendente.
+    Gestisce ore lavorate, straordinari, permessi e saldi di ferie, exfest e rol.
+    """
+    # 1) Estrazione anno e mese dai parametri di query (default = mese e anno correnti)
+    anno = int(request.GET.get("anno", date.today().year))
+    mese = int(request.GET.get("mese", date.today().month))
 
+    # Calcolo data di inizio e fine mese
     start_date = date(anno, mese, 1)
     end_date = date(anno, mese, monthrange(anno, mese)[1])
 
-
-    ##  Se superuser, tutti. -- Se utente normale, solo sé stesso.
+    # 2) Se user è superuser, prendo tutti i dipendenti, altrimenti solo sé stesso
     if request.user.is_superuser:
-        dipendenti = Employee.objects.select_related("user")
+        dipendenti = Employee.objects.select_related("user").all()
     else:
         dipendenti = Employee.objects.filter(user=request.user).select_related("user")
 
-
-
+    # 3) Carico tutti i permessi e le festività utili
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
     festivita = Festivita.objects.all()
 
+    # 4) Costruisco insieme di giorni festivi (ricorrenti e specifici del mese)
     giorni_festivi = {
         date(anno, f.data.month, f.data.day) if f.ricorrente else f.data
         for f in festivita
         if f.ricorrente or (f.data.year == anno and f.data.month == mese)
     }
 
+    # 5) Elenco dei giorni effettivamente lavorativi (lun-ven esclusi festivi)
     giorni_lavorativi = [
-        g for g in (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
-        if g.weekday() < 5 and g not in giorni_festivi
+        giorno for giorno in
+        (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
+        if giorno.weekday() < 5 and giorno not in giorni_festivi
     ]
 
+    # 6) Mappo permessi per dipendente e per giorno per accesso rapido
     permessi_map = defaultdict(lambda: defaultdict(list))
     for p in permessi:
         permessi_map[p.employee_id][p.date].append(p)
 
     riepilogo = []
 
+    # 7) Ciclo su ogni dipendente per calcolare righe e saldi
     for emp in dipendenti:
         righe = {
             "dipendente": emp,
-            "O": [],
-            "S": [],
-            "P": [],
-            "T": [],
+            "O": [],         # ore lavorate giornaliere
+            "S": [],         # ore straordinario
+            "P": [],         # etichette permessi (F, R, EX)
+            "T": [],         # ticket mensa (1 se ore >= 4.5)
             "tot_O": 0,
             "tot_S": 0,
             "tot_T": 0,
         }
 
-        for g in giorni_lavorativi:
-            ore_std = emp.ore_giornaliere()
-            permessi_giorno = permessi_map[emp.id].get(g, [])
+        # 7a) Calcolo dei valori giornalieri
+        for giorno in giorni_lavorativi:
+            ore_std = emp.ore_giornaliere()  # metodo del model Employee
+            permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
+            # ore di permesso (ferie/exfest/rol) e straordinario
             ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol"])
             ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
 
-            ore_lavorate = round(ore_std - ore_perm, 1) if ore_std > ore_perm else 0
+            # ore effettivamente lavorate
+            ore_lavorate = round(max(0, ore_std - ore_perm), 1)
 
+            # popolo colonne O e S e accumulo totali
             righe["O"].append(ore_lavorate)
             righe["S"].append(ore_extra)
             righe["tot_O"] += ore_lavorate
             righe["tot_S"] += ore_extra
 
-            # RIGA P
+            # colonna P: etichetta permessi
             if permessi_giorno:
                 label = "".join(
                     "F" if p.leave_type == "ferie" else
@@ -382,98 +403,32 @@ def calcola_presenze_mese(request):
             else:
                 righe["P"].append("")
 
-
-            # RIGA T
+            # colonna T: ticket mensa se ore lavorate >= 4.5
             ticket_ok = 1 if ore_lavorate >= 4.5 else 0
             righe["T"].append(ticket_ok)
             righe["tot_T"] += ticket_ok
 
+        # 7b) Calcolo saldi iniziale, maturato, goduto e saldo finale con BalanceCalculator
+        bal = BalanceCalculator(emp, anno, mese)
+        saldi = bal.calculate()
+        for tipo, vals in saldi.items():
+            righe[f"inizio_{tipo}"]   = vals['inizio']
+            righe[f"maturate_{tipo}"] = vals['maturate']
+            righe[f"goduto_{tipo}"]   = vals['godute']
+            righe[f"fine_{tipo}"]     = vals['fine']
+
         riepilogo.append(righe)
 
-        # SALDI RECENTI
-        from calendario.models import SaldoOre
-
-        saldo_inizio = {}
-        saldo_fine = {}
-
-        for tipo in ['rol', 'exfest', 'ferie']:
-            saldo_record = SaldoOre.objects.filter(
-                employee=emp, tipo=tipo,
-                data_riferimento__lte=start_date
-            ).order_by('-data_riferimento').first()
-            ore_inizio = saldo_record.ore if saldo_record else 0
-
-            ore_usate = permessi.filter(employee=emp, leave_type=tipo).aggregate(tot=Sum('hours'))['tot'] or 0
-            mesi_trascorsi = mese
-            maturate_mensile = Decimal(calcola_ore_maturate_mese(emp, tipo))
-            maturate_totali_annuali = maturate_mensile * Decimal(mese)
-
-            getcontext().prec = 10
-            ore_fine = Decimal(ore_inizio or 0) + maturate_mensile - Decimal(ore_usate or 0)
-
-            saldo_inizio[tipo] = ore_inizio
-            saldo_fine[tipo] = ore_fine
-
-            righe[f"maturate_{tipo}"] = maturate_totali_annuali  # ore maturate annuali per tabella presenze
-
-            # Calcola ore godute da inizio anno fino a fine mese corrente + somma con quelle salvate.
-            # 1) Prendo il saldo iniziale più recente (può contenere ore_godute manuali)
-            saldo_iniziale = SaldoOre.objects.filter(
-                employee=emp,
-                tipo=tipo,
-                data_riferimento__lte=start_date
-            ).order_by('-data_riferimento').first()
-     
-            ore_godute_manuali = float(saldo_iniziale.ore_godute) if saldo_iniziale and saldo_iniziale.ore_godute else 0
-
-            # 2) Uso la sua data_riferimento come inizio per sommare i permessi
-            data_inizio_permessi = saldo_iniziale.data_riferimento if saldo_iniziale else start_date
-            permessi_usati = PermessiRichiesta.objects.filter(
-                employee=emp,
-                leave_type=tipo,
-                date__range=(data_inizio_permessi, end_date)
-            ).aggregate(tot=Sum('hours'))['tot'] or 0
-
-            # 3) Totale ore godute = manuale + permessi da data_inizio_permessi
-            righe[f"goduto_{tipo}"] = ore_godute_manuali + float(permessi_usati)
-
-            # ------------------------------------------------------------
-
-
-            fine_mese = end_date
-            SaldoOre.objects.update_or_create(
-                employee=emp,
-                tipo=tipo,
-                data_riferimento=fine_mese,
-                defaults={
-                    'ore': ore_fine,
-                    'origine': 'copiato'
-                }
-            )
-
-
-
-
-        righe["inizio_rol"] = saldo_inizio['rol']
-        righe["inizio_exfest"] = saldo_inizio['exfest']
-        righe["inizio_ferie"] = saldo_inizio['ferie']
-        righe["fine_rol"] = saldo_fine['rol']
-        righe["fine_exfest"] = saldo_fine['exfest']
-        righe["fine_ferie"] = saldo_fine['ferie']
-
-
-
+    # 8) Passaggio al template
     context = {
         "riepilogo": riepilogo,
         "giorni": giorni_lavorativi,
         "mese": mese,
         "anno": anno,
         "mese_nome": MONTHS_IT[mese],
-        "mesi": list(enumerate(MONTHS_IT))[1:]
+        "mesi": list(enumerate(MONTHS_IT))[1:],
     }
-
     return render(request, "presenze_riepilogo.html", context)
-
 
 
 
