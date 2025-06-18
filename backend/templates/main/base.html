@@ -24,10 +24,12 @@
   <div class="container-fluid">
     <a class="navbar-brand" href="{% url 'calendar_month' %}">Calendario</a>
     <div class="collapse navbar-collapse">
-      <ul class="navbar-nav">
+      <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'permessi_lista' %}">Permessi</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'presenze_riepilogo' %}">Presenze</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'saldo_aggiungi' %}">Saldo Ore</a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}">Logout</a></li>
       </ul>
     </div>

@@ -7,7 +7,7 @@
   <h1>Permessi e Ferie</h1>
   <a href="{% url 'permesso_inserimento' %}" class="btn btn-primary mb-3">Nuova Richiesta</a>
 
-  <form method="get" class="row g-2 mb-3">
+  <form method="get" class="row g-2 mb-3" id="filter-form">
     {% if user.is_superuser %}
     <div class="col">
       <select name="dipendente" class="form-select">
@@ -39,7 +39,6 @@
       </select>
     </div>
     <div class="col">
-      <button class="btn btn-primary">Filtra</button>
       <a href="{% url 'permessi_lista' %}" class="btn btn-secondary">Reset</a>
     </div>
   </form>
@@ -76,6 +75,22 @@
     </tbody>
   </table>
 
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("filter-form");
+
+    // ascolta tutti i select e input nel form
+    const inputs = form.querySelectorAll("select, input");
+
+    inputs.forEach(el => {
+      el.addEventListener("change", function () {
+        form.submit();
+      });
+    });
+  });
+</script>
 
 
   

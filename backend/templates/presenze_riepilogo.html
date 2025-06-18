@@ -18,13 +18,15 @@
             <img src="/media/img/citius.png" alt="Logo Citius" class="img-citius clear">
         </div>
 
+
+        <!-- INTESTAZIONE -->
         <div style="display: flex;
                     flex-direction: column;
                     align-items: center;
-                    margin-left: 150px;">
+                    margin-left: 260px;">
 
             <h2><strong> Presenze {{ mese_nome }} {{ anno }} </strong></h2>
-            <form method="get" class="row g-2 mb-3">
+            <form method="get" class="row g-2 mb-3" id="filter-form">
                 <div class="col-auto">
                     <select name="mese" class="form-select">
                     {% for index, nome in mesi %}
@@ -35,11 +37,9 @@
                 <div class="col-auto">
                     <input type="number" name="anno" value="{{ anno }}" class="form-control"/>
                 </div>
-                <div class="col-auto">
-                    <button class="btn btn-primary">Filtra</button>
-                </div>
+
                 <div class="col-auto d-print-none">
-                    <button class="btn btn-secondary" onclick="window.print()">🖨️ Stampa</button>
+                    <button class="btn btn-secondary" onclick="window.print()">Stampa</button>
                 </div>
             </form>
         </div>
@@ -168,6 +168,18 @@
         margin-bottom: 20px;
     }
 </style>
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("filter-form");
+    const meseSelect = form.querySelector("select[name='mese']");
+    const annoInput = form.querySelector("input[name='anno']");
+
+    meseSelect.addEventListener("change", () => form.submit());
+    annoInput.addEventListener("change", () => form.submit());
+  });
+</script>
 
 
 {% endblock %}

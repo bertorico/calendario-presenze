@@ -20,11 +20,11 @@ body {
 /* Month */
 .month-overlay {
   transform: scale(0.85);
-  margin-left: 260px;
+  margin-left: 530px;
   position: absolute;
   top: -15px;
   left: 0;
-  width: 70%;
+  width: 40%;
   z-index: 2;
   background-color: transparent;
   padding: 1rem 0;
