@@ -152,7 +152,8 @@ class SaldoOre(models.Model):
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
     data_riferimento = models.DateField()
     tipo = models.CharField(max_length=10, choices=TIPO)
-    ore = models.DecimalField(max_digits=6, decimal_places=2)
+    ore = models.DecimalField(max_digits=10, decimal_places=7)
+
     ORIGINE_CHOICES = [
         ('manuale', 'Manuale'),
         ('copiato', 'Copiato da mese precedente'),

@@ -24,6 +24,7 @@ from django.views.generic.edit import FormView
 from django.template.loader import render_to_string
 from django.views import View
 from django.shortcuts import redirect
+from decimal import Decimal, getcontext
 
 
 
@@ -286,7 +287,7 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 
 def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> float:
     if tipo == "ferie":
-        return 173 / 12  # ≈ 14.41666667
+        return 173 / 12  # ≈ 14.41666667  ≈ 
     elif tipo == "exfest":
         return 32 / 12  # ≈ 2.66666667
     elif tipo == "rol":
@@ -396,7 +397,6 @@ def calcola_presenze_mese(request):
         saldo_fine = {}
 
         for tipo in ['rol', 'exfest', 'ferie']:
-            # Ultimo saldo prima del mese corrente
             saldo_record = SaldoOre.objects.filter(
                 employee=emp, tipo=tipo,
                 data_riferimento__lte=start_date
@@ -404,15 +404,18 @@ def calcola_presenze_mese(request):
             ore_inizio = saldo_record.ore if saldo_record else 0
 
             ore_usate = permessi.filter(employee=emp, leave_type=tipo).aggregate(tot=Sum('hours'))['tot'] or 0
-            maturate = calcola_ore_maturate_mese(emp, tipo)
-            ore_fine = round(float(ore_inizio or 0) + maturate - float(ore_usate or 0), 2)
+            mesi_trascorsi = mese
+            maturate_mensile = Decimal(calcola_ore_maturate_mese(emp, tipo))
+            maturate_totali_annuali = maturate_mensile * Decimal(mese)
 
+            getcontext().prec = 10
+            ore_fine = Decimal(ore_inizio or 0) + maturate_mensile - Decimal(ore_usate or 0)
 
             saldo_inizio[tipo] = ore_inizio
             saldo_fine[tipo] = ore_fine
 
+            righe[f"maturate_{tipo}"] = maturate_totali_annuali  # ore maturate annuali per tabella presenze
 
-            # Salva saldo fine mese nel DB, se non esiste
             fine_mese = end_date
             SaldoOre.objects.update_or_create(
                 employee=emp,
@@ -426,12 +429,14 @@ def calcola_presenze_mese(request):
 
 
 
+
         righe["inizio_rol"] = saldo_inizio['rol']
         righe["inizio_exfest"] = saldo_inizio['exfest']
         righe["inizio_ferie"] = saldo_inizio['ferie']
         righe["fine_rol"] = saldo_fine['rol']
         righe["fine_exfest"] = saldo_fine['exfest']
         righe["fine_ferie"] = saldo_fine['ferie']
+
 
 
     context = {
