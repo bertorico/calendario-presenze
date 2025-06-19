@@ -66,9 +66,9 @@
         {% for r in riepilogo %}
             
             <!-- Riga O -->
-            <tr class="table-primary">
+            <tr class="table-primary {% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
                 <td class="text-start align-middle col-dipendente"
-                    rowspan="4">{{ r.dipendente.user.get_full_name }}</td>
+                    rowspan="4">{{ r.dipendente.user.get_full_name }}<br>{{ r.dipendente.note_dipendente }}</td>
                 <td>O</td>
                 {% for val in r.O %}
                     <td>{{ val }}</td>
@@ -77,7 +77,7 @@
             </tr>
 
             <!-- Riga S -->
-            <tr class="table-secondary">
+            <tr class="table-secondary {% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
                 <td>S</td>
                 {% for val in r.S %}
                     <td>{{ val }}</td>
@@ -87,7 +87,7 @@
 
 
             <!-- Riga P -->
-            <tr class="table-warning">
+            <tr class="table-warning {% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
                 <td>P</td>
                 {% for p in r.P %}
                     <td>{{ p }}</td>
@@ -96,7 +96,7 @@
             </tr>
 
             <!-- Riga T -->
-            <tr class="table-success">
+            <tr class="table-success {% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
                 <td>T</td>
                 {% for t in r.T %}
                     <td>{{ t }}</td>
@@ -156,7 +156,7 @@
         </thead>
         <tbody>
           {% for r in riepilogo %}
-            <tr>
+            <tr class="{% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
               <!-- Nome -->
               <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
 

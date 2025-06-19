@@ -299,28 +299,6 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 
 
 
-
-def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> float:
-    if tipo == "ferie":
-        return 173 / 12  # ≈ 14.41666667  ≈ 
-    elif tipo == "exfest":
-        return 32 / 12  # ≈ 2.66666667
-    elif tipo == "rol":
-        if not emp.data_assunzione:
-            return 0
-        anni = (date.today() - emp.data_assunzione).days // 365
-        if anni <= 2:
-            return 0
-        elif 3 <= anni <= 4:
-            return 56 / 12 / 2  # metà maturazione
-        elif anni >= 5:
-            return 56 / 12
-    return 0
-
-
-
-
-
 @login_required
 def calcola_presenze_mese(request):
     """
@@ -424,7 +402,7 @@ def calcola_presenze_mese(request):
             righe[f"fine_{tipo}"]     = vals['fine']
 
         riepilogo.append(righe)
-
+    
     # 8) Passaggio al template
     context = {
         "riepilogo": riepilogo,
