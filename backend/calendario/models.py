@@ -5,6 +5,7 @@ from datetime import datetime, date, timedelta, time
 class Employee(models.Model):
     user                  = models.OneToOneField(User, on_delete=models.CASCADE)
     data_assunzione       = models.DateField(null=True, blank=True)
+    note_dipendente       = models.CharField(max_length=50, default="null", blank=True)
 
     # Orario standard (fisso per tutti per ora)
     orario_inizio_mattina = models.TimeField(default="08:30")

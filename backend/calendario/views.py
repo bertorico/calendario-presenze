@@ -23,9 +23,15 @@ from django.forms import modelformset_factory
 from django.views.generic.edit import FormView
 from django.template.loader import render_to_string
 from django.views import View
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from decimal import Decimal, getcontext
 from .services import BalanceCalculator
+from django.forms import HiddenInput
+
+
+
+
+
 
 
 # Login Custom
@@ -446,22 +452,22 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         context = {
             "mesi": range(1, 13),
             "oggi": date.today(),
-            "godute_map": {},  # valore di default per sicurezza
+            "godute_map": {},
         }
 
         if mese and anno:
             mese = int(mese)
             anno = int(anno)
-
             data_rif = date(anno, mese, 1)
+
+            # 1) raccolta dipendenti
             if request.user.is_superuser:
                 dipendenti = Employee.objects.all()
             else:
                 dipendenti = Employee.objects.filter(user=request.user)
 
+            # 2) creo o copio i SaldoOre per ogni dipendente e tipo
             tipi = ['rol', 'exfest', 'ferie']
-
-            # Genera o copia saldi precedenti
             for emp in dipendenti:
                 for tipo in tipi:
                     saldo_obj, created = SaldoOre.objects.get_or_create(
@@ -470,7 +476,6 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                         data_riferimento=data_rif,
                         defaults={'ore': 0, 'ore_godute': 0}
                     )
-                    # se è stato appena creato, copio sia ore sia ore_godute dal mese precedente
                     if created:
                         prev = SaldoOre.objects.filter(
                             employee=emp,
@@ -478,49 +483,98 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                             data_riferimento__lt=data_rif
                         ).order_by('-data_riferimento').first()
                         if prev:
-                            saldo_obj.ore           = prev.ore
-                            saldo_obj.ore_godute    = prev.ore_godute or 0
-                            saldo_obj.origine       = 'copiato'
+                            # saldo iniziale
+                            saldo_obj.ore = prev.ore
+                            # a gennaio copio anche le ore_godute, altrimenti azzero
+                            saldo_obj.ore_godute = prev.ore_godute if mese == 1 else 0
+                            saldo_obj.origine = 'copiato'
                             saldo_obj.save()
 
+            # 3) preparo il formset
             SaldoFormSet = modelformset_factory(
                 SaldoOre, form=SaldoOreForm, extra=0, can_delete=False
             )
-            queryset = SaldoOre.objects.filter(
+            qs = SaldoOre.objects.filter(
                 data_riferimento=data_rif,
                 employee__in=dipendenti
-            )
-            context["form"] = SaldoFormSet(queryset=queryset)
+            ).order_by('employee__user__last_name')
+            formset = SaldoFormSet(queryset=qs)
 
-            # Calcola ore godute da inizio anno fino alla fine del mese selezionato
+            # 4) nascondo i campi non editabili
+            for form in formset:
+                if mese == 1:
+                    form.can_edit_ore = True
+                    form.can_edit_manual = False
+                else:
+                    form.can_edit_ore = False
+                    form.can_edit_manual = True
+
+            context["formset"] = formset
+
+            # 5) costruisco la mappa delle ore godute (permessi) da inizio anno
             inizio_anno = date(anno, 1, 1)
             fine_mese = date(anno, mese, monthrange(anno, mese)[1])
-            permessi = PermessiRichiesta.objects.filter(date__range=(inizio_anno, fine_mese))
-
-            godute_map = defaultdict(lambda: defaultdict(float))
+            permessi = PermessiRichiesta.objects.filter(
+                date__range=(inizio_anno, fine_mese)
+            )
+            godute_map = defaultdict(lambda: defaultdict(Decimal))
             for p in permessi:
-                godute_map[p.employee_id][p.leave_type] += float(p.hours)
-
-
+                godute_map[p.employee_id][p.leave_type] += p.hours
             context["godute_map"] = godute_map
+
+            # passo anno/mese per mantenere la selezione
+            context["mese_sel"] = mese
+            context["anno_sel"] = anno
 
         return render(request, self.template_name, context)
 
     def post(self, request):
-        SaldoFormSet = modelformset_factory(
-            SaldoOre,
-            form=SaldoOreForm,
-            extra=0,
-            can_delete=False
+        # 1) riprendo mese/anno dai GET
+        mese = int(request.GET.get("mese", 0))
+        anno = int(request.GET.get("anno", 0))
+        data_rif = date(anno, mese, 1)
+
+        # 2) filtro i dipendenti come in GET
+        if request.user.is_superuser:
+            dipendenti = Employee.objects.all()
+        else:
+            dipendenti = Employee.objects.filter(user=request.user)
+
+        # 3) definisco il queryset identico a quello di get()
+        qs = SaldoOre.objects.filter(
+            data_riferimento=data_rif,
+            employee__in=dipendenti
         )
-        formset = SaldoFormSet(request.POST)
+
+        # 4) ricreo il formset **passando anche il queryset**
+        SaldoFormSet = modelformset_factory(
+            SaldoOre, form=SaldoOreForm, extra=0, can_delete=False
+        )
+        formset = SaldoFormSet(request.POST, queryset=qs)
+
         if formset.is_valid():
             for form in formset:
                 saldo = form.save(commit=False)
+                # blocco/sblocco i campi come già facevi
+                orig = SaldoOre.objects.get(pk=saldo.pk)
+                if saldo.data_riferimento.month == 1:
+                    saldo.ore         = form.cleaned_data["ore"]
+                    saldo.ore_godute  = orig.ore_godute
+                else:
+                    saldo.ore         = orig.ore
+                    saldo.ore_godute  = form.cleaned_data["ore_godute"]
+                # solo utente autorizzato
                 if request.user.is_superuser or saldo.employee.user == request.user:
-                    # Assicurati che anche ore_godute venga salvato
-                    if "ore_godute" in form.cleaned_data:
-                        saldo.ore_godute = form.cleaned_data["ore_godute"]
                     saldo.save()
             return redirect(self.success_url)
-        return render(request, self.template_name, {'form': formset})
+
+        # 5) se non valido, ridisegno fornendo di nuovo formset e selezioni
+        context = {
+            "formset": formset,
+            "mesi":    range(1, 13),
+            "mese_sel": mese,
+            "anno_sel": anno,
+            "oggi":    date.today(),
+            # … più eventuali godute_map se ti serve …
+        }
+        return render(request, self.template_name, context)
