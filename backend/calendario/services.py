@@ -19,23 +19,35 @@ class BalanceCalculator:
         self.year       = year
         self.month      = month
         self.start_year = date(year, 1, 1)
+        self.start_of_month = date(year, month, 1)           # nuovo!
         self.end_month  = date(year, month, monthrange(year, month)[1])
 
     def get_initial(self, tipo):
         """
-        Restituisce il record di saldo al 1° gennaio:
-          - rec.ore: saldo iniziale
-          - rec.ore_godute: eventuali consumi manuali a inizio anno
-        Se non esiste, lo crea con 0.
+        Prende l'ultimo record di saldo fino al mese selezionato.
+        - saldo.ore: valido solo se è di gennaio.
+        - saldo.ore_godute: valido sempre (ultimo valore disponibile).
         """
-        primo_gen = date(self.year, 1, 1)
-        rec, _ = SaldoOre.objects.get_or_create(
+        # Prendo saldo di gennaio (per saldo iniziale)
+        saldo_gen = SaldoOre.objects.filter(
             employee=self.emp,
             tipo=tipo,
-            data_riferimento=primo_gen,
-            defaults={'ore': Decimal('0'), 'ore_godute': Decimal('0')}
-        )
-        return Decimal(rec.ore), Decimal(rec.ore_godute or 0)
+            data_riferimento=date(self.year, 1, 1)
+        ).first()
+
+        # Prendo l'ultimo saldo goduto disponibile fino al mese corrente
+        rec = SaldoOre.objects.filter(
+            employee=self.emp,
+            tipo=tipo,
+            data_riferimento__lte=self.start_of_month
+        ).order_by('-data_riferimento').first()
+
+        # saldo iniziale solo da gennaio
+        ore = Decimal(saldo_gen.ore) if saldo_gen else Decimal('0')
+        # godute manuali da ultimo record disponibile
+        ore_godute = Decimal(rec.ore_godute or 0) if rec else Decimal('0')
+
+        return ore, ore_godute
 
     def get_accrued(self, tipo):
         """

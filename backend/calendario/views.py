@@ -477,18 +477,23 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                         defaults={'ore': 0, 'ore_godute': 0}
                     )
                     if created:
-                        prev = SaldoOre.objects.filter(
-                            employee=emp,
-                            tipo=tipo,
-                            data_riferimento__lt=data_rif
-                        ).order_by('-data_riferimento').first()
-                        if prev:
-                            # saldo iniziale
-                            saldo_obj.ore = prev.ore
-                            # a gennaio copio anche le ore_godute, altrimenti azzero
-                            saldo_obj.ore_godute = prev.ore_godute if mese == 1 else 0
-                            saldo_obj.origine = 'copiato'
-                            saldo_obj.save()
+                        if mese == 1:
+                            # A gennaio non c'è nulla prima: inizializza a zero
+                            saldo_obj.ore = 0
+                            saldo_obj.ore_godute = 0
+                        else:
+                            # Se non c'è gennaio, crealo
+                            gennaio = date(anno, 1, 1)
+                            saldo_gen, gen_created = SaldoOre.objects.get_or_create(
+                                employee=emp,
+                                tipo=tipo,
+                                data_riferimento=gennaio,
+                                defaults={'ore': 0, 'ore_godute': 0}
+                            )
+                            saldo_obj.ore = saldo_gen.ore
+                            saldo_obj.ore_godute = 0
+                        saldo_obj.origine = 'copiato'
+                        saldo_obj.save()
 
             # 3) preparo il formset
             SaldoFormSet = modelformset_factory(
@@ -500,14 +505,23 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             ).order_by('employee__user__last_name')
             formset = SaldoFormSet(queryset=qs)
 
-            # 4) nascondo i campi non editabili
+
+            # 4) nascondo i campi non editabili e forzo widget
             for form in formset:
                 if mese == 1:
                     form.can_edit_ore = True
                     form.can_edit_manual = False
+                    form.fields["ore"].widget = PreciseNumberInput(decimals=5)
+                    form.fields["ore_godute"].widget = forms.HiddenInput()
+                    form.fields["ore_godute"].required = False  # ✅ fix definitivo
                 else:
                     form.can_edit_ore = False
                     form.can_edit_manual = True
+                    form.fields["ore"].widget = forms.HiddenInput()
+                    form.fields["ore_godute"].widget = PreciseNumberInput(decimals=5)
+                    form.fields["ore"].required = False  # opzionale: evitare errori
+
+            
 
             context["formset"] = formset
 
@@ -529,24 +543,30 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         return render(request, self.template_name, context)
 
     def post(self, request):
-        # 1) riprendo mese/anno dai GET
-        mese = int(request.GET.get("mese", 0))
-        anno = int(request.GET.get("anno", 0))
+        # 1) Riprendo mese/anno prima da POST (campi hidden), altrimenti da querystring
+        try:
+            mese = int(request.POST.get("mese") or request.GET.get("mese") or 0)
+            anno = int(request.POST.get("anno") or request.GET.get("anno") or 0)
+        except ValueError:
+            raise Http404("Mese o anno non validi")
+
+        if not (1 <= mese <= 12):
+            raise Http404("Mese fuori range")
+
         data_rif = date(anno, mese, 1)
 
-        # 2) filtro i dipendenti come in GET
+        # 2) Dipendenti
         if request.user.is_superuser:
             dipendenti = Employee.objects.all()
         else:
             dipendenti = Employee.objects.filter(user=request.user)
 
-        # 3) definisco il queryset identico a quello di get()
+        # 3) Queryset e Formset
         qs = SaldoOre.objects.filter(
             data_riferimento=data_rif,
             employee__in=dipendenti
         )
 
-        # 4) ricreo il formset **passando anche il queryset**
         SaldoFormSet = modelformset_factory(
             SaldoOre, form=SaldoOreForm, extra=0, can_delete=False
         )
@@ -555,26 +575,29 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         if formset.is_valid():
             for form in formset:
                 saldo = form.save(commit=False)
-                # blocco/sblocco i campi come già facevi
                 orig = SaldoOre.objects.get(pk=saldo.pk)
+
                 if saldo.data_riferimento.month == 1:
-                    saldo.ore         = form.cleaned_data["ore"]
-                    saldo.ore_godute  = orig.ore_godute
+                    # A gennaio si possono modificare entrambi
+                    saldo.ore = form.cleaned_data.get("ore") or 0
+                    saldo.ore_godute = form.cleaned_data.get("ore_godute") or 0
                 else:
-                    saldo.ore         = orig.ore
-                    saldo.ore_godute  = form.cleaned_data["ore_godute"]
-                # solo utente autorizzato
+                    # Negli altri mesi: ore resta invariato, salvo solo le godute
+                    saldo.ore = orig.ore
+                    saldo.ore_godute = form.cleaned_data.get("ore_godute") or 0
+
                 if request.user.is_superuser or saldo.employee.user == request.user:
                     saldo.save()
+
             return redirect(self.success_url)
 
-        # 5) se non valido, ridisegno fornendo di nuovo formset e selezioni
+
+        # Se non valido, torno alla pagina con il formset e i parametri corretti
         context = {
             "formset": formset,
-            "mesi":    range(1, 13),
+            "mesi": range(1, 13),
             "mese_sel": mese,
             "anno_sel": anno,
-            "oggi":    date.today(),
-            # … più eventuali godute_map se ti serve …
+            "oggi": date.today(),
         }
         return render(request, self.template_name, context)

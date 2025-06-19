@@ -40,8 +40,9 @@ class BalanceCalculator:
 
     def get_initial(self, tipo):
         """
-        Prendo l'ultimo SaldoOre <= al PRIMO GIORNO del mese selezionato,
-        così carico sia 'ore' (saldo iniziale) sia 'ore_godute' (manuali).
+        Prende l'ultimo record di saldo fino al mese selezionato.
+        - saldo.ore: valido solo se è di gennaio.
+        - saldo.ore_godute: valido sempre (ultimo valore disponibile).
         """
         rec = SaldoOre.objects.filter(
             employee=self.emp,
@@ -49,9 +50,10 @@ class BalanceCalculator:
             data_riferimento__lte=self.start_of_month
         ).order_by('-data_riferimento').first()
 
-        if rec:
-            return Decimal(rec.ore), Decimal(rec.ore_godute or 0)
-        return Decimal('0'), Decimal('0')
+        # saldo iniziale: valido solo se è gennaio
+        ore = Decimal(rec.ore) if rec and rec.data_riferimento.month == 1 else Decimal('0')
+        ore_godute = Decimal(rec.ore_godute or 0) if rec else Decimal('0')
+        return ore, ore_godute
 
     def get_accrued(self, tipo):
         mensile = Decimal(str(calcola_ore_maturate_mese(self.emp, tipo)))

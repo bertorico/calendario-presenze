@@ -57,25 +57,21 @@ class PreciseNumberInput(forms.NumberInput):
 
 
 class SaldoOreForm(forms.ModelForm):
-    # usiamo 5 decimali
     ore = forms.DecimalField(
         max_digits=10,
         decimal_places=5,
-        widget=PreciseNumberInput(decimals=5),
+        required=False,
+        widget=PreciseNumberInput(attrs={'step': '0.00001'}),
         label='Ore totali'
     )
     ore_godute = forms.DecimalField(
         max_digits=10,
         decimal_places=5,
-        widget=PreciseNumberInput(decimals=5),
+        required=False,
+        widget=PreciseNumberInput(attrs={'step': '0.00001'}),
         label='Ore godute manuali'
     )
 
     class Meta:
         model = SaldoOre
-        fields = ['employee', 'data_riferimento', 'tipo', 'ore', 'ore_godute']
-        widgets = {
-            'employee': forms.HiddenInput(),
-            'data_riferimento': forms.HiddenInput(),
-            'tipo': forms.HiddenInput(),
-        }
+        fields = ['employee', 'tipo', 'data_riferimento', 'ore', 'ore_godute']
