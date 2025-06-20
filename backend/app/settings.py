@@ -162,3 +162,9 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 LOGIN_URL = '/accounts/login/'         # (o la path nome/url name di LoginView)
 LOGIN_REDIRECT_URL = '/'               # (dove atterra dopo il login)
 LOGOUT_REDIRECT_URL = '/accounts/login/'  # (facoltativo, dopo il logout)
+
+
+# settings.py
+SESSION_COOKIE_AGE = 14400  # 30 minuti
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_SAVE_EVERY_REQUEST = True
