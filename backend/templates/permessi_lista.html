@@ -2,7 +2,7 @@
 {% block title %}Elenco Permessi/Ferie{% endblock %}
 {% load time_filters %}
 {% block content %}
-
+<div class="container container-permessi">
   <div class="div-intestazione">
     <h1>Permessi e Ferie</h1>
     
@@ -40,7 +40,7 @@
         </select>
       </div>
       <div class="col">
-        <a href="{% url 'permessi_lista' %}" class="btn btn-secondary">Reset</a>
+        <a href="{% url 'permessi_lista' %}" class="btn btn-dark">Reset</a>
       </div>
 
     </form>
@@ -79,7 +79,7 @@
     </tbody>
   </table>
 
-
+</div>
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {

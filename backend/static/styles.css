@@ -65,6 +65,15 @@ nav.navbar, .navbar {
   flex-direction: row;
 }
 
+
+.container-permessi {
+    width: 700px !important;
+    display: grid;
+    margin-left: 210px;
+}
+
+
+
 /* Titoli */
 h1, h2, h3 {
   color: #ffffff;
@@ -109,6 +118,15 @@ h1, h2, h3 {
 }
 
 
+.btn-viola {
+  background-color: #9d6eb8 !important;
+  border-color: #9d6eb8 !important;
+}
+
+.btn-viola:hover {
+  background-color: #5a2f74 !important;
+  border-color: #5a2f74 !important;
+}
 
 /* info-box --> pulsante info */
 #info-box {

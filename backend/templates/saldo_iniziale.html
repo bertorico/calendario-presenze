@@ -4,12 +4,13 @@
 {% block title %}Saldi Iniziali{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 900px;">
+<div class="container container-permessi">
+  <!-- INTESTAZIONE -->
   <div class="div-intestazione">
     <h2>Saldi di Inizio Mese</h2>
 
     <!-- filtro mese/anno: ora usa mese_sel e anno_sel -->
-    <form method="get" class="mb-3 d-flex gap-2 align-items-end">
+    <form method="get" class="mb-3 d-flex gap-2 align-items-end" id="filter-form">
       <div>
         <label for="mese">Mese:</label>
         <select name="mese" id="mese" class="form-select">
@@ -22,7 +23,6 @@
         <label for="anno">Anno:</label>
         <input type="number" name="anno" id="anno" class="form-control" value="{{ anno_sel }}">
       </div>
-      <button class="btn btn-primary">Carica Saldi</button>
     </form>
   </div>
 
@@ -85,8 +85,8 @@
       </tbody>
     </table>
 
-    <button class="btn btn-success">Salva</button>
-    <a href="{% url 'presenze_riepilogo' %}" class="btn btn-secondary">Annulla</a>
+    <button class="btn btn-viola">Salva</button>
+    <a href="{% url 'presenze_riepilogo' %}" class="btn btn-dark">Annulla</a>
   </form>
   {% endif %}
 </div>
@@ -96,5 +96,23 @@
   select[name$="employee"], select[name$="tipo"] {
     display: none;
   }
+  .form-control {
+    text-align: center !important;
+  }
 </style>
+
+<script>
+    /* filtra appena cambio mese */
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("filter-form");
+    const meseSelect = form.querySelector("select[name='mese']");
+    const annoInput = form.querySelector("input[name='anno']");
+
+    meseSelect.addEventListener("change", () => form.submit());
+    annoInput.addEventListener("change", () => form.submit());
+  });
+</script>
+
+
+
 {% endblock %}

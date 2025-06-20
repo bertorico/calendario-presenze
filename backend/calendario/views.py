@@ -418,7 +418,7 @@ def calcola_presenze_mese(request):
     return render(request, "presenze_riepilogo.html", context)
 
 
-
+## Saldi INIZIALI
 
 class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
     template_name = 'saldo_iniziale.html'
@@ -428,8 +428,9 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         return self.request.user.is_authenticated
 
     def get(self, request):
-        mese = request.GET.get("mese")
-        anno = request.GET.get("anno")
+        oggi = date.today()
+        mese = int(request.GET.get("mese", oggi.month))
+        anno = int(request.GET.get("anno", oggi.year))
         context = {
             "mesi": range(1, 13),
             "oggi": date.today(),
