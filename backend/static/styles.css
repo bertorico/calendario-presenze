@@ -43,11 +43,11 @@ nav.navbar, .navbar {
 }
 
 .navbar a {
-  color: #9d6eb8 !important;
+  color: #ccc !important;
 }
 
 .navbar a:hover {
-  color: #5b3372 !important;
+  color: #5a5a5a !important;
 }
  
 
@@ -213,7 +213,9 @@ input, select, textarea {
 
 /* Etichette festività */
 .text-danger {
-  color: #ff7777 !important;
+  color: #a0c4ff !important;
+  text-shadow: 5px 5px 2px rgba(0, 0, 0, 0.5) !important;
+  font-size: 20px !important;
 }
 
 /* Annulla, elimina ecc. */
@@ -248,9 +250,9 @@ input, select, textarea {
 
 
 .day-number.oggi {
-  color: #f5d131; /* o qualunque colore tu voglia */
+  color: #b388ff; /* o qualunque colore tu voglia */
   background-color: #212529;
-  border: 2px solid #f5d131 ;
+  border: 2px solid #b388ff ;
   padding: 4px 10px;
   border-radius: 10px;
 }

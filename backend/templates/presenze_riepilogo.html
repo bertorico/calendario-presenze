@@ -51,9 +51,9 @@
     <table class="table table-bordered table-sm text-center align-middle">
         <thead class="table-light">
             <tr>
-                <th rowspan="2" class="col-dipendente" style="width: 120px;
-                                                                min-width: 120px;">
-                                                                Dipendente</th>
+                <th rowspan="2" class="col-dipendente" style="width: 130px;
+                                                              min-width: 130px;"></th>
+
                 <th rowspan="2" 
                     style="width: 30px;">&nbsp;</th>
                 {% for giorno in giorni %}
@@ -68,7 +68,7 @@
             <!-- Riga O -->
             <tr class="table-primary {% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
                 <td class="text-start align-middle col-dipendente"
-                    rowspan="4">{{ r.dipendente.user.get_full_name }}<br>{{ r.dipendente.note_dipendente }}</td>
+                    rowspan="4">{{ r.dipendente.user.get_full_name }}<br><p class="solo-stampa">{{ r.dipendente.note_dipendente }}</p></td>
                 <td>O</td>
                 {% for val in r.O %}
                     <td>{{ val }}</td>
@@ -125,34 +125,37 @@
 
 
     <!-- TABELLA SALDI ORE -->
-    <h4 class="mt-5">💼 Saldi Ore</h4>
+    <h4 class="mt-5">Saldi Ore</h4>
     <div class="table-responsive">
-      <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
+      <table class="table table-dark table-hover table-bordered table-sm text-center align-middle" id="table-saldi">
         <thead class="table-light">
           <!-- Prima riga: nome dipendente + intestazioni per tipo -->
           <tr>
-            <th rowspan="2" class="text-start">Dipendente</th>
-            <th colspan="4">ROL</th>
-            <th colspan="4">Ex Festività</th>
-            <th colspan="4">Ferie</th>
+            <th rowspan="2"
+                class="text-start" 
+                style="width: 143px; min-width: 143px;"
+                id="intestazione-ref"></th>
+            <th colspan="4" class="border-left-thick" id="intestazione-ref">ROL</th>
+            <th colspan="4" class="border-left-thick" id="intestazione-ref">Ex Festività</th>
+            <th colspan="4" class="border-left-thick" id="intestazione-ref">Ferie</th>
           </tr>
           <!-- Seconda riga: i quattro campi per ogni tipo -->
-          <tr>
-            <th>Inizio</th>
-            <th>Maturate</th>
-            <th>Godute</th>
-            <th>Fine</th>
+        <tr>
+        <th class="border-left-thick"><a href="#" class="sortable" data-col="1">Anno Pr {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="2">Maturate {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="3">Godute {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="4">Fine {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
 
-            <th>Inizio</th>
-            <th>Maturate</th>
-            <th>Godute</th>
-            <th>Fine</th>
+        <th class="border-left-thick"><a href="#" class="sortable" data-col="5">Anno Pr {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="6">Maturate {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="7">Godute {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="8">Fine {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
 
-            <th>Inizio</th>
-            <th>Maturate</th>
-            <th>Godute</th>
-            <th>Fine</th>
-          </tr>
+        <th class="border-left-thick"><a href="#" class="sortable" data-col="9">Anno Pr {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="10">Maturate {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="11">Godute {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="12">Fine {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        </tr>
         </thead>
         <tbody>
           {% for r in riepilogo %}
@@ -161,19 +164,19 @@
               <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
 
               <!-- ROL -->
-              <td>{{ r.inizio_rol|truncate_dec }}</td>
+              <td class="border-left-thick">{{ r.inizio_rol|truncate_dec }}</td>
               <td>{{ r.maturate_rol|truncate_dec }}</td>
               <td>{{ r.goduto_rol|truncate_dec }}</td>
               <td>{{ r.fine_rol|truncate_dec }}</td>
 
               <!-- Ex Festività -->
-              <td>{{ r.inizio_exfest|truncate_dec }}</td>
+              <td class="border-left-thick">{{ r.inizio_exfest|truncate_dec }}</td>
               <td>{{ r.maturate_exfest|truncate_dec }}</td>
               <td>{{ r.goduto_exfest|truncate_dec }}</td>
               <td>{{ r.fine_exfest|truncate_dec }}</td>
 
               <!-- Ferie -->
-              <td>{{ r.inizio_ferie|truncate_dec }}</td>
+              <td class="border-left-thick">{{ r.inizio_ferie|truncate_dec }}</td>
               <td>{{ r.maturate_ferie|truncate_dec }}</td>
               <td>{{ r.goduto_ferie|truncate_dec }}</td>
               <td>{{ r.fine_ferie|truncate_dec }}</td>
@@ -193,13 +196,37 @@
 </div>
 
 <style>
+
+    .border-left-thick {
+    border-left: 15px solid #121212 !important;
+    }
+
+    #intestazione-ref {
+        font-size: 23px;
+    }
+ 
+    .solo-stampa {
+        display: none;
+    }   
+
+    .sortable {
+        color: #ccc;
+        text-decoration: none;
+    }
+
     .table-success {
         margin-bottom: 20px;
     }
+    /* Evidenziazione dinamica della colonna attiva */
+    #table-saldi td.hover-column,
+    #table-saldi th.hover-column {
+    background-color: rgb(50, 53, 57) !important;
+    }
+    
 </style>
 
-
 <script>
+    /* filtra appena cambio mese */
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("filter-form");
     const meseSelect = form.querySelector("select[name='mese']");
@@ -209,6 +236,78 @@
     annoInput.addEventListener("change", () => form.submit());
   });
 </script>
+
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const table = document.getElementById("table-saldi");
+
+  table.addEventListener("mouseover", function (e) {
+    const cell = e.target.closest("td");
+    if (!cell || cell.cellIndex === 0) return; // Ignora la colonna "Dipendente"
+
+    const targetIndex = cell.cellIndex;
+
+    for (let row of table.tBodies[0].rows) {
+      const cells = row.cells;
+      if (cells.length > targetIndex) {
+        cells[targetIndex].classList.add("hover-column");
+      }
+    }
+
+    // evidenzia intestazione (seconda riga)
+    const headerRow = table.tHead.rows[1];
+    if (headerRow && headerRow.cells.length > targetIndex - 1) {
+      headerRow.cells[targetIndex - 1].classList.add("hover-column");
+    }
+  });
+
+  table.addEventListener("mouseout", function () {
+    table.querySelectorAll(".hover-column").forEach((el) =>
+      el.classList.remove("hover-column")
+    );
+  });
+});
+</script>
+
+
+<!-- Script ordinamento -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const table = document.querySelector("#table-saldi");
+  const headers = document.querySelectorAll(".sortable");
+  let currentSort = { col: null, asc: true };
+
+  headers.forEach(header => {
+    header.addEventListener("click", function (e) {
+      e.preventDefault();
+      const colIndex = parseInt(this.dataset.col);
+      const isAsc = currentSort.col === colIndex ? !currentSort.asc : true;
+      currentSort = { col: colIndex, asc: isAsc };
+
+      const tbody = table.tBodies[0];
+      const rows = Array.from(tbody.querySelectorAll("tr"));
+
+      rows.sort((a, b) => {
+        const aText = a.cells[colIndex].innerText.replace(',', '.');
+        const bText = b.cells[colIndex].innerText.replace(',', '.');
+        const aVal = parseFloat(aText);
+        const bVal = parseFloat(bText);
+        return isAsc ? aVal - bVal : bVal - aVal;
+      });
+
+      rows.forEach(row => tbody.appendChild(row));
+
+      // aggiorna simbolo
+      headers.forEach(h => h.querySelector("span").textContent = "⭥");
+      this.querySelector("span").textContent = isAsc ? "△" : "▽";
+    });
+  });
+});
+</script>
+
 
 
 {% endblock %}
