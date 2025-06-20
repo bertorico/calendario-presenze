@@ -1,7 +1,7 @@
 # calendario/templatetags/decimal_filters.py
 
 from django import template
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 register = template.Library()
 
@@ -16,11 +16,11 @@ def truncate_dec(value, digits=2):
     except:
         return value  # fallback
 
-    # costruiamo il fattore di troncamento: es. 0.00001
-    base = Decimal('1e-' + str(digits))  # es. '1e-5' → Decimal('0.00001')
+   
+    base = Decimal('1e-' + str(digits))  
 
-    # tronca senza arrotondare
-    val = val.quantize(base, rounding=ROUND_DOWN)
+   
+    val = val.quantize(base, rounding=ROUND_HALF_UP)
 
     # restituisci come stringa con esattamente N decimali
     return format(val, f'.{digits}f').replace('.', ',')
