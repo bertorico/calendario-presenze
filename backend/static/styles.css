@@ -110,7 +110,7 @@ h1, h2, h3 {
 
 
 
-/* info-box */
+/* info-box --> pulsante info */
 #info-box {
   margin-left: 20%;
 }
@@ -122,6 +122,7 @@ h1, h2, h3 {
 .info-fade {
   transition: opacity 0.4s ease;
 }
+
 .info-fade.show {
   opacity: 1 !important;
   pointer-events: auto;
@@ -180,11 +181,18 @@ h1, h2, h3 {
 }
 
 
-
-
+/* colonna smart working */
+.smartworking {
+  width: 49%;
+  padding: 0px 0px 0px 0px;
+  margin: -15px 0 0 0 !important;
+  color: #C5CAE9;
+}
 
 
 /* Badge permessi/smartworking */
+
+
 .badge {
   background-color: #9d6eb8 !important;
   color: #212529 !important;
@@ -194,7 +202,7 @@ h1, h2, h3 {
 }
 
 .badge:hover {
-  background-color: #ffffff !important;
+  background-color: #C5CAE9 !important;
   color: #212529 !important;
   border-color: #000 !important;
 }
@@ -213,7 +221,7 @@ input, select, textarea {
 
 /* Etichette festività */
 .text-danger {
-  color: #a0c4ff !important;
+  color: #AAB1FF !important;
   text-shadow: 5px 5px 2px rgba(0, 0, 0, 0.5) !important;
   font-size: 20px !important;
 }
@@ -250,9 +258,9 @@ input, select, textarea {
 
 
 .day-number.oggi {
-  color: #b388ff; /* o qualunque colore tu voglia */
+  color: #5DF2D6; /* o qualunque colore tu voglia */
   background-color: #212529;
-  border: 2px solid #b388ff ;
+  border: 2px solid #5DF2D6 ;
   padding: 4px 10px;
   border-radius: 10px;
 }
