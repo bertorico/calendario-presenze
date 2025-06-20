@@ -1,5 +1,5 @@
 {% extends 'main/base.html' %}
-{% load static %}
+{% load static decimal_filters %}
 {% block title %}Riepilogo Mensile Dettagliato{% endblock %}
 
 {% block content %}
@@ -161,22 +161,22 @@
               <td class="text-start">{{ r.dipendente.user.get_full_name }}</td>
 
               <!-- ROL -->
-              <td>{{ r.inizio_rol|floatformat:5 }}</td>
-              <td>{{ r.maturate_rol|floatformat:5 }}</td>
-              <td>{{ r.goduto_rol|floatformat:5 }}</td>
-              <td>{{ r.fine_rol|floatformat:5 }}</td>
+              <td>{{ r.inizio_rol|truncate_dec }}</td>
+              <td>{{ r.maturate_rol|truncate_dec }}</td>
+              <td>{{ r.goduto_rol|truncate_dec }}</td>
+              <td>{{ r.fine_rol|truncate_dec }}</td>
 
               <!-- Ex Festività -->
-              <td>{{ r.inizio_exfest|floatformat:5 }}</td>
-              <td>{{ r.maturate_exfest|floatformat:5 }}</td>
-              <td>{{ r.goduto_exfest|floatformat:5 }}</td>
-              <td>{{ r.fine_exfest|floatformat:5 }}</td>
+              <td>{{ r.inizio_exfest|truncate_dec }}</td>
+              <td>{{ r.maturate_exfest|truncate_dec }}</td>
+              <td>{{ r.goduto_exfest|truncate_dec }}</td>
+              <td>{{ r.fine_exfest|truncate_dec }}</td>
 
               <!-- Ferie -->
-              <td>{{ r.inizio_ferie|floatformat:5 }}</td>
-              <td>{{ r.maturate_ferie|floatformat:5 }}</td>
-              <td>{{ r.goduto_ferie|floatformat:5 }}</td>
-              <td>{{ r.fine_ferie|floatformat:5 }}</td>
+              <td>{{ r.inizio_ferie|truncate_dec }}</td>
+              <td>{{ r.maturate_ferie|truncate_dec }}</td>
+              <td>{{ r.goduto_ferie|truncate_dec }}</td>
+              <td>{{ r.fine_ferie|truncate_dec }}</td>
             </tr>
           {% endfor %}
         </tbody>

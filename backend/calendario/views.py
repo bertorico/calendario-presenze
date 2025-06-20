@@ -346,6 +346,8 @@ def calcola_presenze_mese(request):
 
     # 7) Ciclo su ogni dipendente per calcolare righe e saldi
     for emp in dipendenti:
+        emp.refresh_from_db()  # aggiorna il db
+#        print(f"{emp.user.username} - PT%: {emp.percentuale_part_time}")
         righe = {
             "dipendente": emp,
             "O": [],         # ore lavorate giornaliere
@@ -379,8 +381,8 @@ def calcola_presenze_mese(request):
             if permessi_giorno:
                 label = "".join(
                     "F" if p.leave_type == "ferie" else
-                    "R" if p.leave_type == "rol" else
-                    "EX" if p.leave_type == "exfest" else ""
+                    "RL" if p.leave_type == "rol" else
+                    "PF" if p.leave_type == "exfest" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
                 righe["P"].append(label)
@@ -395,6 +397,7 @@ def calcola_presenze_mese(request):
         # 7b) Calcolo saldi iniziale, maturato, goduto e saldo finale con BalanceCalculator
         bal = BalanceCalculator(emp, anno, mese)
         saldi = bal.calculate()
+#        print(f"{emp.user.username} - ferie maturate: {saldi['ferie']['maturate']}")        
         for tipo, vals in saldi.items():
             righe[f"inizio_{tipo}"]   = vals['inizio']
             righe[f"maturate_{tipo}"] = vals['maturate']

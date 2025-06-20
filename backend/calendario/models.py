@@ -1,12 +1,23 @@
 from django.db import models
 from django.contrib.auth.models import User
 from datetime import datetime, date, timedelta, time
+from django.core.validators import MinValueValidator, MaxValueValidator
+from decimal import Decimal
+
 
 class Employee(models.Model):
     user                  = models.OneToOneField(User, on_delete=models.CASCADE)
     data_assunzione       = models.DateField(null=True, blank=True)
     note_dipendente       = models.CharField(max_length=50, default="null", blank=True)
     dipendente_cons       = models.BooleanField(default=False)
+    # Nuovo campo part‐time (0–100%)
+    percentuale_part_time   = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('100.00'),
+        validators=[MinValueValidator(Decimal('0.00')), MaxValueValidator(Decimal('100.00'))],
+        help_text="Percentuale di contratto (es. 50.00 per 50%)"
+    )
 
     # Orario standard (fisso per tutti per ora)
     orario_inizio_mattina = models.TimeField(default="08:30")
@@ -22,7 +33,8 @@ class Employee(models.Model):
         delta_mattina = datetime.combine(today, self.orario_fine_mattina) - datetime.combine(today, self.orario_inizio_mattina)
         delta_pom     = datetime.combine(today, self.orario_fine_pom) - datetime.combine(today, self.orario_inizio_pom)
         return (delta_mattina + delta_pom).seconds / 3600
-
+    class Meta:
+        ordering = ['user__first_name', 'user__last_name']
 
 
 
