@@ -164,6 +164,7 @@ h1, h2, h3 {
 .alert-info {
   background-color: #212529;
   color: #ccc;
+  border-color: white;
 }
 /* --------------------------------------- */
 
