@@ -50,35 +50,39 @@
 
 
 
-
-  <table class="table table-dark table-hover table-bordered text-center">
-    <thead>
-      <tr>
-        <th>Dipendente</th><th>Data</th><th>Ore</th><th>Tipo</th><th>Note</th>{% if user.is_superuser %}<th>Azioni</th>{% endif %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for lr in object_list %}
-        <tr onclick="window.location='{% url 'permesso_modifica' lr.id %}'" style="cursor: pointer;">
-          <td>{{ lr.employee.user.first_name }}</td>
-          <td>{{ lr.date|date:"d/m/Y" }}</td>
-          <td>{{ lr.hours|to_hm }}</td>
-          <td>{{ lr.get_leave_type_display }}</td>
-          <td>{{ lr.note }}</td>
-
+  <form method="post" action="{% url 'permessi_elimina_multipli' %}">
+    {% csrf_token %}
+    <table class="table table-dark table-hover table-bordered text-center">
+      <thead>
+        <tr>
           {% if user.is_superuser %}
-          <td onclick="event.stopPropagation();">
-            <a href="{% url 'permesso_elimina' lr.id %}" class="btn btn-sm btn-danger">🗑️</a>
-          </td>
+          <th><input type="checkbox" id="check-all"></th>
           {% endif %}
-
+          <th>Dipendente</th><th>Data</th><th>Ore</th><th>Tipo</th><th>Note</th>
         </tr>
-      {% empty %}
-        <tr><td colspan="6" class="text-center">Nessuna richiesta</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for lr in object_list %}
+          <tr>
+            {% if user.is_superuser %}
+            <td><input type="checkbox" name="ids" value="{{ lr.id }}"></td>
+            {% endif %}
+            <td>{{ lr.employee.user.first_name }}</td>
+            <td>{{ lr.date|date:"d/m/Y" }}</td>
+            <td>{{ lr.hours|to_hm }}</td>
+            <td>{{ lr.get_leave_type_display }}</td>
+            <td>{{ lr.note }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if user.is_superuser %}
+    <button type="submit" class="btn btn-danger mt-2">Elimina selezionati</button>
+    {% endif %}
+  </form>
 
+
+  
 </div>
 
 <script>
@@ -94,6 +98,16 @@
       });
     });
   });
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const checkAll = document.getElementById("check-all");
+  checkAll.addEventListener("change", function() {
+    document.querySelectorAll('input[name="ids"]').forEach(cb => cb.checked = checkAll.checked);
+  });
+});
 </script>
 
 

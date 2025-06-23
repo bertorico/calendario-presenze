@@ -15,8 +15,15 @@
            class="alert alert-info shadow border-1 info-fade"
            style="opacity: 0; pointer-events: none; position: fixed; top: 80px; right: 100px; width: 450px;">
 
-        Inserire una richiesta di permesso o ferie.<br>
-        Una volta salvato <b>non sarà possibile modificarlo o eliminarlo</b>, contattare Mirko per richiedere la cancellazione.
+        <ul>
+          <li>
+            Inserire una richiesta di permesso o ferie.<br>
+            Una volta salvato <b>non sarà possibile modificarlo o eliminarlo</b>, contattare Mirko per richiedere la cancellazione.
+          </li>
+          <li>
+            Compilare la seconda data solo se necessario
+          </li>
+        </ul>
       </div>
     </div>
 
@@ -41,6 +48,12 @@
             document.getElementById("id_date").type = "date";
           });
         </script>
+      </div>
+      <!-- Date inizio/fine -->
+
+      <div class="mb-3">
+        <label for="id_data_fine">Al (opzionale)</label>
+        {{ form.data_fine|add_class:"form-control" }}
       </div>
 
       <!-- Ore permesso -->
@@ -67,9 +80,11 @@
       </div>
 
 
-
-      <button class="btn btn-viola">Salva</button>
-      <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
+      <div class="display-row"
+           style="justify-content: space-around;">
+        <button class="btn btn-viola">Salva</button>
+        <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
+      </div>
     </form>
   </div>
 

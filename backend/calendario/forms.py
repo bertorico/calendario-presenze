@@ -21,9 +21,21 @@ class CustomLoginForm(AuthenticationForm):
 
 
 class PermessiForm(forms.ModelForm):
+    data_fine = forms.DateField(
+        required=False,
+        label="A",
+        widget=forms.DateInput(attrs={"type": "date"})
+    )
+    def clean(self):
+        cleaned_data = super().clean()
+        d1 = cleaned_data.get("date")
+        d2 = cleaned_data.get("data_fine")
+        if d2 and d2 < d1:
+            raise forms.ValidationError("La data di fine non può essere prima di quella iniziale.")
+
     class Meta:
         model = PermessiRichiesta
-        fields = ['employee', 'date', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
+        fields = ['employee', 'date', 'data_fine', 'ora_inizio', 'ora_fine', 'leave_type', 'note']
         labels = {
             'employee': 'Dipendente',
             'date': 'Data',

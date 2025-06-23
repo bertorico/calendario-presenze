@@ -19,11 +19,23 @@
   <div class="mail-box">
     <h2>Nuova Richiesta di Permesso</h2>
     <p><strong>Dipendente:</strong> {{ dipendente }}</p>
-    <p><strong>Data:</strong> {{ data|date:"d/m/Y" }}</p>
+
+    {% if data_fine and data != data_fine %}
+      <p><strong>Periodo:</strong> dal {{ data|date:"d/m/Y" }} al {{ data_fine|date:"d/m/Y" }}</p>
+    {% else %}
+      <p><strong>Data:</strong> {{ data|date:"d/m/Y" }}</p>
+    {% endif %}
+
+    {% if giorni_lavorativi %}
+      <p><strong>Giorni lavorativi richiesti:</strong> {{ giorni_lavorativi }}</p>
+    {% endif %}
+
+
     <p><strong>Orario:</strong> dalle {{ inizio|time:"H:i" }} alle {{ fine|time:"H:i" }}</p>
     <p><strong>Tipo:</strong> {{ tipo }}</p>
+
     {% if note %}
-    <p><strong>Note:</strong> {{ note }}</p>
+      <p><strong>Note:</strong> {{ note }}</p>
     {% endif %}
   </div>
 </body>

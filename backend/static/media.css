@@ -37,6 +37,9 @@
     white-space: nowrap;
     word-break: break-word;
     text-align: center;
+  }
+
+  th {
     background-color: white !important;
     color: #000000 !important;
   }

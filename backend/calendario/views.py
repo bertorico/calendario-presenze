@@ -27,6 +27,8 @@ from django.shortcuts import redirect, render
 from decimal import Decimal, getcontext
 from .services import BalanceCalculator
 from django.forms import HiddenInput
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 
 
@@ -142,6 +144,7 @@ class CalendarView(TemplateView):
 
 
 
+
 ##  GESTIONE PERMESSI
 
 class PermessiAddView(LoginRequiredMixin, CreateView):
@@ -163,17 +166,43 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         return form
 
     def form_valid(self, form):
+        # Se l'utente non è superuser, assegna l'employee
         if not self.request.user.is_superuser:
             try:
                 employee = Employee.objects.get(user=self.request.user)
             except Employee.DoesNotExist:
                 raise Http404("Dipendente non trovato per l'utente attuale")
             form.instance.employee = employee
+        else:
+            employee = form.cleaned_data['employee']
 
+        data_inizio = form.cleaned_data['date']
+        data_fine = form.cleaned_data.get('data_fine') or data_inizio
 
-        response = super().form_valid(form)
-        
-        # invio mail inserimento permesso
+        delta = (data_fine - data_inizio).days
+
+        permessi_creati = []
+
+        for i in range(delta + 1):
+            giorno = data_inizio + timedelta(days=i)
+            permesso = PermessiRichiesta(
+                employee=employee,
+                date=giorno,
+                ora_inizio=form.cleaned_data['ora_inizio'],
+                ora_fine=form.cleaned_data['ora_fine'],
+                leave_type=form.cleaned_data['leave_type'],
+                note=form.cleaned_data['note'],
+            )
+            permesso.save()
+            permessi_creati.append(permesso)
+
+            # Solo il primo invia email (puoi ciclare se vuoi)
+            if i == 0:
+                self.invia_mail_permesso(permesso)
+
+        return redirect(self.success_url)
+
+    def invia_mail_permesso(self, permesso):
         try:
             admin = User.objects.get(username='root')
 
@@ -182,36 +211,54 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
                 7: "luglio", 8: "agosto", 9: "settembre", 10: "ottobre", 11: "novembre", 12: "dicembre"
             }
 
-            data = form.instance.date
+            data = permesso.date
             data_it = f"{data.day} {MESI_IT[data.month]} {data.year}"
-            tipo = form.instance.get_leave_type_display().upper()
-            subject = f"{tipo} richiesto da {form.instance.employee.user.get_full_name()} per il {data_it}"
+
+            data_fine_str = self.request.POST.get("data_fine")
+            data_fine = date.fromisoformat(data_fine_str) if data_fine_str else None  # ✅ spostato qui sopra
+
+            ## Calcolo giorni se presi più di uno
+            giorni_lavorativi = 0
+            if data_fine and data_fine != permesso.date:
+                giorni_festivi = {
+                    f.data if not f.ricorrente else date(data.year, f.data.month, f.data.day)
+                    for f in Festivita.objects.all()
+                }
+                for i in range((data_fine - permesso.date).days + 1):
+                    giorno = permesso.date + timedelta(days=i)
+                    if giorno.weekday() < 5 and giorno not in giorni_festivi:
+                        giorni_lavorativi += 1
+
+
+            tipo = permesso.get_leave_type_display().upper()
+
+            if data_fine and data_fine != permesso.date:
+                data_fine_it = f"{data_fine.day} {MESI_IT[data_fine.month]} {data_fine.year}"
+                subject = f"{tipo} richiesto da {permesso.employee.user.get_full_name()} dal {data_it} al {data_fine_it}"
+            else:
+                subject = f"{tipo} richiesto da {permesso.employee.user.get_full_name()} per il {data_it}"
+
             from_email = None
             to = [admin.email]
 
-            # Contenuto testuale (opzionale)
-            text_content = f"Nuovo {form.instance.get_leave_type_display()} richiesto da {form.instance.employee.user.get_full_name()} per il {form.instance.date}."
-
-            # HTML
             html_content = render_to_string("email/mail_permesso.html", {
-                'dipendente': form.instance.employee.user.get_full_name(),
-                'data': form.instance.date,
-                'inizio': form.instance.ora_inizio,
-                'fine': form.instance.ora_fine,
-                'tipo': form.instance.get_leave_type_display(),
-                'note': form.instance.note,
+                'dipendente': permesso.employee.user.get_full_name(),
+                'data': permesso.date,
+                'data_fine': data_fine,
+                'inizio': permesso.ora_inizio,
+                'fine': permesso.ora_fine,
+                'tipo': permesso.get_leave_type_display(),
+                'note': permesso.note,
+                'giorni_lavorativi': giorni_lavorativi,
             })
 
-            msg = EmailMultiAlternatives(subject, text_content, from_email, to)
+            msg = EmailMultiAlternatives(subject, html_content, from_email, to)
             msg.attach_alternative(html_content, "text/html")
             msg.send()
-
 
         except User.DoesNotExist:
             pass
 
-
-        return response
 
     def get_initial(self):
         initial = super().get_initial()
@@ -290,7 +337,15 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
         return reverse('calendar_month')
 
 
+@require_POST
+@csrf_exempt
+def elimina_permessi_multipli(request):
+    if not request.user.is_superuser:
+        return HttpResponse(status=403)
 
+    ids = request.POST.getlist("ids")
+    PermessiRichiesta.objects.filter(id__in=ids).delete()
+    return redirect('permessi_lista')
 
 
 
