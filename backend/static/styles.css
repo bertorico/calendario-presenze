@@ -31,6 +31,7 @@ body {
 .form-control-saldoore {
   text-align: center !important;
   border-color: #5a2f74 !important;
+  width: -webkit-fill-available !important;
 }
 
 /* Month */
@@ -175,7 +176,7 @@ h1, h2, h3 {
 #info-toggle {
   margin: -200px 0 0 535px !important;
   margin-left: 480px !important;
-  margin-top: -180px !important;
+  margin-top: -80px !important;
   font-size: 25px;
   color: #9d6eb8;
 }
@@ -395,7 +396,7 @@ input::placeholder {
 }
 
 #id_note {
-  height: 150px;
+  height: 130px;
 }
 
 .modifica {
@@ -443,6 +444,10 @@ input::placeholder {
   flex-direction: column;
   align-items: center;
   margin-left: 220px;
+}
+
+.h2-presenze {
+  text-align: center;
 }
 
 .separator td {
@@ -497,15 +502,25 @@ input::placeholder {
 }
 /* Evidenziazione dinamica della colonna attiva */
 #table-saldi td.hover-column,
-#table-saldi th.hover-column {
+#table-saldi th.hover-tableolumn {
   background-color: rgb(50, 53, 57) !important;
 }
 
 
+/* Legenda */
+.table-legenda {
+  width: 210px;
+  font-size: 15px;
+  margin-top: 30px;
+  opacity: 0.6;
+}
 
 
 
+.div-legenda {
+  margin-left: 310px;
 
+}
 
 /* Immagine sfocata sotto */
 .img-citius.blurred {

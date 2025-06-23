@@ -7,37 +7,65 @@
 
 <div class="container-fluid div-presenze">
     <div class="div-presenze2">
-        <!-- img citius -->
-        <div class="img-wrapper">
-            <img src="/media/img/citius_sfondo.png" alt="Logo Citius" class="img-citius blurred">
-            <img src="/media/img/citius.png" alt="Logo Citius" class="img-citius clear">
+      <!-- img citius -->
+      <div class="img-wrapper">
+          <img src="/media/img/citius_sfondo.png" alt="Logo Citius" class="img-citius blurred">
+          <img src="/media/img/citius.png" alt="Logo Citius" class="img-citius clear">
+      </div>
+
+
+      <!-- INTESTAZIONE -->
+      <div class="div-intestazione-presenze">
+
+          <h2 class="h2-presenze"><strong> Presenze Citius<br>{{ mese_nome }} {{ anno }} </strong></h2>
+          <form method="get" class="row g-2 mb-3" id="filter-form">
+              <div class="col-auto">
+                  <select name="mese" class="form-select">
+                  {% for index, nome in mesi %}
+                      <option id="col_dip" value="{{ index }}" {% if index == mese %}selected{% endif %}>{{ nome }}</option>
+                  {% endfor %}
+                  </select>
+              </div>
+              <div class="col-auto">
+                  <input type="number" name="anno" value="{{ anno }}" class="form-control"/>
+              </div>
+
+              <div class="col-auto d-print-none">
+                  <button class="btn btn-dark" onclick="window.print()">Stampa</button>
+              </div>
+          </form>
+      </div>
+
+      <!-- legenda -->
+      
+      <div class="div-legenda">
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover table-legenda table-dark table-sm text-center align-middle">
+            <thead>
+              <tr>
+              </tr>
+            </thead>  
+            <tbody>
+              <tr>
+                <td colspan="1">ROL</td>
+                <td colspan="1">RL</td>
+              </tr>
+              <tr>
+                <td>Exfest</td>
+                <td>PF</td>
+              </tr>
+              <tr>
+                <td>Ferie</td>
+                <td>F</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
+      </div>    
 
-        <!-- INTESTAZIONE -->
-        <div class="div-intestazione-presenze">
 
-            <h2><strong> Presenze Citius - {{ mese_nome }} {{ anno }} </strong></h2>
-            <form method="get" class="row g-2 mb-3" id="fil ter-form">
-                <div class="col-auto">
-                    <select name="mese" class="form-select">
-                    {% for index, nome in mesi %}
-                        <option id="col_dip" value="{{ index }}" {% if index == mese %}selected{% endif %}>{{ nome }}</option>
-                    {% endfor %}
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <input type="number" name="anno" value="{{ anno }}" class="form-control"/>
-                </div>
 
-                <div class="col-auto d-print-none">
-                    <button class="btn btn-dark" onclick="window.print()">Stampa</button>
-                </div>
-            </form>
-        </div>
-
-        <!-- legenda -->
-         
     </div>
     
     <!-- Tabella Presenze -->
