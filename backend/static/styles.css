@@ -16,9 +16,17 @@ body {
 }
 
 
+
 .form-control {
   border-color: #5a2f74 !important;
 }
+
+.form-control:focus {
+  border-color: #a426d4 !important;         /* bordo viola */
+  outline: none !important;                 /* togli il bordo secondario */
+  box-shadow: 0 0 0 0.2rem rgba(164, 38, 212, 0.25) !important;  /* alone viola */
+}
+
 
 .form-control-saldoore {
   text-align: center !important;
@@ -79,9 +87,13 @@ nav.navbar, .navbar {
 }
 
 .container-permessi {
-    width: 700px !important;
-    display: grid;
-    margin-left: 210px;
+  width: 840px !important;
+  display: grid;
+  margin-left: 210px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background-color: #212529;
+  padding: 25px 25px 25px 25px;
 }
 
 .container-md {
@@ -395,6 +407,20 @@ input::placeholder {
 
 #filter-form {
   margin-top: 20px;
+}
+
+.div-sel-permessi {
+  width: 230px !important;
+}
+
+.div-reset {
+  width: 100px !important;    
+  text-align: center;
+}
+
+
+.select-lista {
+  width: 225px !important;
 }
 
 

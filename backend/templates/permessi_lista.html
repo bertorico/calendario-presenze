@@ -10,8 +10,8 @@
     <!-- Filtri -->
     <form method="get" class="row g-2 mb-3" id="filter-form">
       {% if user.is_superuser %}
-      <div class="col">
-        <select name="dipendente" class="form-select">
+      <div class="col div-sel-permessi">
+        <select name="dipendente" class="form-select select-lista">
           <option value="">-- Tutti i dipendenti --</option>
           {% for emp in dipendenti %}
             <option value="{{ emp.id }}" {% if emp.id|stringformat:"s" == selected.dipendente %}selected{% endif %}>
@@ -21,16 +21,16 @@
         </select>
       </div>
       {% endif %}
-      <div class="col">
-        <select name="mese" class="form-select">
+      <div class="col div-sel-permessi">
+        <select name="mese" class="form-select select-lista">
           <option value="">-- Tutti i mesi --</option>
           {% for m in mesi %}
             <option value="{{ m }}" {% if m|stringformat:"s" == selected.mese %}selected{% endif %}>{{ m }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="col">
-        <select name="tipo" class="form-select">
+      <div class="col div-sel-permessi">
+        <select name="tipo" class="form-select select-lista">
           <option value="">-- Tutti i tipi --</option>
           {% for codice, nome in tipi %}
             <option value="{{ codice }}" {% if codice == selected.tipo %}selected{% endif %}>
@@ -39,8 +39,8 @@
           {% endfor %}
         </select>
       </div>
-      <div class="col">
-        <a href="{% url 'permessi_lista' %}" class="btn btn-dark">Reset</a>
+      <div class="col div-reset">
+        <a href="{% url 'permessi_lista' %}" class="btn btn-viola">Reset</a>
       </div>
 
     </form>
@@ -49,38 +49,38 @@
   </div>
 
 
-
-  <form method="post" action="{% url 'permessi_elimina_multipli' %}">
-    {% csrf_token %}
-    <table class="table table-dark table-hover table-bordered text-center">
-      <thead>
-        <tr>
-          {% if user.is_superuser %}
-          <th><input type="checkbox" id="check-all"></th>
-          {% endif %}
-          <th>Dipendente</th><th>Data</th><th>Ore</th><th>Tipo</th><th>Note</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for lr in object_list %}
+  <div class="display-column">
+    <form method="post" action="{% url 'permessi_elimina_multipli' %}">
+      {% csrf_token %}
+      <table class="table table-dark table-hover table-bordered text-center">
+        <thead>
           <tr>
             {% if user.is_superuser %}
-            <td><input type="checkbox" name="ids" value="{{ lr.id }}"></td>
+            <th><input type="checkbox" id="check-all"></th>
             {% endif %}
-            <td>{{ lr.employee.user.first_name }}</td>
-            <td>{{ lr.date|date:"d/m/Y" }}</td>
-            <td>{{ lr.hours|to_hm }}</td>
-            <td>{{ lr.get_leave_type_display }}</td>
-            <td>{{ lr.note }}</td>
+            <th>Dipendente</th><th>Data</th><th>Ore</th><th>Tipo</th><th>Note</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% if user.is_superuser %}
-    <button type="submit" class="btn btn-danger mt-2">Elimina selezionati</button>
-    {% endif %}
-  </form>
-
+        </thead>
+        <tbody>
+          {% for lr in object_list %}
+            <tr>
+              {% if user.is_superuser %}
+              <td><input type="checkbox" name="ids" value="{{ lr.id }}"></td>
+              {% endif %}
+              <td>{{ lr.employee.user.first_name }}</td>
+              <td>{{ lr.date|date:"d/m/Y" }}</td>
+              <td>{{ lr.hours|to_hm }}</td>
+              <td>{{ lr.get_leave_type_display }}</td>
+              <td>{{ lr.note }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if user.is_superuser %}
+      <button type="submit" class="btn btn-danger mt-2">Elimina selezionati</button>
+      {% endif %}
+    </form>
+  </div>
 
   
 </div>
