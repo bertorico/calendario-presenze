@@ -8,13 +8,13 @@ from .models import *
 class CustomLoginForm(AuthenticationForm):
     username = forms.CharField(
         widget=forms.TextInput(attrs={
-            'class': 'form-control',
+            'class': 'form-control-login',
             'placeholder': 'Utente'
         })
     )
     password = forms.CharField(
         widget=forms.PasswordInput(attrs={
-            'class': 'form-control',
+            'class': 'form-control-login',
             'placeholder': 'Password'
         })
     )

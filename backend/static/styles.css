@@ -16,7 +16,14 @@ body {
 }
 
 
+.form-control {
+  border-color: #5a2f74 !important;
+}
 
+.form-control-saldoore {
+  text-align: center !important;
+  border-color: #5a2f74 !important;
+}
 
 /* Month */
 .month-overlay {
@@ -387,8 +394,7 @@ input::placeholder {
 /* PERMESSI LISTA */
 
 #filter-form {
-  width: 750px;
-  margin-left: 100px;
+  margin-top: 20px;
 }
 
 
@@ -410,7 +416,7 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-left: 260px;
+  margin-left: 220px;
 }
 
 .separator td {
