@@ -2,7 +2,7 @@
 @media print {
     @page {
         size: A4 landscape;
-        margin: 1.5cm 0.5cm 0.5cm 0.5cm;
+        margin: 0.5cm 0.5cm 0.5cm 0.5cm;
     }
 
     * {
@@ -37,6 +37,8 @@
     white-space: nowrap;
     word-break: break-word;
     text-align: center;
+    background-color: white !important;
+    color: #000000 !important;
   }
 
   .col-dipendente {
@@ -56,6 +58,9 @@
     background-color: white !important;
     color: #000000 !important;
     border-color: #ffffff !important;
+  }
+  .table thead {
+    background-color: white !important;
   }
 
   .table-dark,

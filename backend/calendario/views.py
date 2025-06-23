@@ -115,7 +115,7 @@ class CalendarView(TemplateView):
                 continue
             holidays_dict[d] = fest.nome
 
-        ctx["holidays"] = holidays_dict  # ⬅️ importante: ora è un dict!
+        ctx["holidays"] = holidays_dict  # importante: ora è un dict!
      
         ## --------------------  
 
@@ -429,7 +429,7 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
 
     def get(self, request):
         oggi = date.today()
-        mese = int(request.GET.get("mese", oggi.month))
+        mese = int(request.GET.get("mese", 1))
         anno = int(request.GET.get("anno", oggi.year))
         context = {
             "mesi": range(1, 13),

@@ -72,6 +72,17 @@ nav.navbar, .navbar {
     margin-left: 210px;
 }
 
+.container-md {
+  min-width: 600px;
+  width: 600px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background-color: #212529;
+  padding: 25px 25px 25px 25px;
+}
+
+
+
 
 
 /* Titoli */
@@ -135,6 +146,10 @@ h1, h2, h3 {
 
 #info-toggle {
   margin: -200px 0 0 535px !important;
+  margin-left: 480px !important;
+  margin-top: -180px !important;
+  font-size: 25px;
+  color: #9d6eb8;
 }
 
 .info-fade {
@@ -144,6 +159,11 @@ h1, h2, h3 {
 .info-fade.show {
   opacity: 1 !important;
   pointer-events: auto;
+}
+
+.alert-info {
+  background-color: #212529;
+  color: #ccc;
 }
 /* --------------------------------------- */
 
@@ -281,6 +301,21 @@ input, select, textarea {
   border: 2px solid #5DF2D6 ;
   padding: 4px 10px;
   border-radius: 10px;
+}
+
+
+/* Inserisci Permesso */
+
+::placeholder {
+  color: #ffffff !important;
+  opacity: 0.3 !important; /* opzionale: puoi regolare la trasparenza */
+}
+
+/* Per supporto completo browser, aggiungi anche questi: */
+textarea::placeholder,
+input::placeholder {
+  color: #ffffff;
+  opacity: 0.6;
 }
 
 
