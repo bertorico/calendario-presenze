@@ -5,7 +5,7 @@
 
 
 
-  <div style="margin-left: -250px;">
+  <div class="div-calendario">
 
     <div class="month-overlay text-center edu-sa-hand-edufont">
       <nav class="mb-3 d-flex justify-content-around align-items-center">
@@ -42,7 +42,7 @@
 
                     
 
-                    <a> <strong class="day-number {% if day == today %}oggi{% endif %}" style="margin-left: -165px;">{{ day.day }}</strong> </a>
+                    <a> <strong class="day-number {% if day == today %}oggi{% endif %}">{{ day.day }}</strong> </a>
 
                   </div>
 
@@ -60,9 +60,7 @@
                       
                       
                       <!-- COLONNA PERMESSI -->
-                      <div class="text-start small" 
-                           style="width: 49%;
-                                  margin-top: -10px;">
+                      <div class="text-start small col-permessi">
 
                         {% with permessi_per_giorno|dict_get:day as permessi %}
                           {% if permessi %}
@@ -70,8 +68,7 @@
                             {% for permesso in permessi %}
                               <div class="mb-1">
                                 <a href="{% url 'permesso_modifica' permesso.id %}"
-                                  class="badge bg-info text-dark text-decoration-none w-100 d-block"
-                                  style="position: relative; z-index: 2;">
+                                  class="badge bg-info text-dark text-decoration-none w-100 d-block">
 
                                   {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
                                   {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours|to_hm }}h
@@ -88,14 +85,13 @@
 
 
                       <!-- COLONNA SMART WORKING -->
-                      <div class="text-start small smartworking">
+                      <div class="text-start small col-smartworking">
 
                         {% if not holidays|dict_get:day %}
                           {% with smartworking_per_day|dict_get:day as sw_list %}
                             {% if sw_list %}
 
-                              <p style="font-size: smaller !important;
-                                        margin: 0 0 10px 10px !important;">
+                              <p class="title-smartworking">
                                         Smart Working:</p>
 
                               {% for sw, turno in sw_list %}
@@ -107,10 +103,8 @@
                                                      border: ridge;">
                                 -->
 
-                                  <ul style="margin: -10px 0 0 -20px !important;
-                                             font-size: small !important;
-                                             list-style: none !important;">
-                                    <li>
+                                  <ul class="ul-smartworking">
+                                    <li class="li-smartworking">
                                                
                                     {{ sw.user.first_name }}   <!-- {{ sw.user.last_name }} -->  {% if turno != "full" %}({{ turno }}){% endif %}
                                                                       

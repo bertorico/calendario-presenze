@@ -4,7 +4,7 @@
 {% block content %}
   <div class="container-md">    
     
-    <div class="position-relative" style="z-index: 10;">
+    <div class="position-relative div-info">
       <h1>Inserisci Richiesta di Permesso</h1>
       
       <button type="button" id="info-toggle"
@@ -12,9 +12,7 @@
               title="Apri informazioni">🛈</button>
 
       <div id="info-box"
-           class="alert alert-info shadow border-1 info-fade"
-           style="opacity: 0; pointer-events: none; position: fixed; top: 80px; right: 100px; width: 450px;">
-
+           class="alert alert-info shadow border-1 info-fade">
         <ul>
           <li>
             Inserire una richiesta di permesso o ferie.<br>
@@ -49,7 +47,7 @@
           });
         </script>
       </div>
-      <!-- Date inizio/fine -->
+      <!-- Date fine -->
 
       <div class="mb-3">
         <label for="id_data_fine">Al (opzionale)</label>
@@ -80,14 +78,15 @@
       </div>
 
 
-      <div class="display-row"
-           style="justify-content: space-around;">
+      <div class="display-row-spacearound">
         <button class="btn btn-viola">Salva</button>
         <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
       </div>
     </form>
   </div>
 
+
+  
 
 <script>
   document.addEventListener("DOMContentLoaded", function() {

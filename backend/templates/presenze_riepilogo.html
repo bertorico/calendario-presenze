@@ -5,13 +5,8 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'media.css' %}">
 
-<div class="container-fluid"
-     style="min-width: 1500px;
-            width: 1500px;
-            margin-left: -130px;">
-    <div style="display: flex;
-                flex-direction: row;
-                margin-bottom: 20px;">
+<div class="container-fluid div-presenze">
+    <div class="div-presenze2">
         <!-- img citius -->
         <div class="img-wrapper">
             <img src="/media/img/citius_sfondo.png" alt="Logo Citius" class="img-citius blurred">
@@ -20,10 +15,7 @@
 
 
         <!-- INTESTAZIONE -->
-        <div style="display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    margin-left: 260px;">
+        <div class="div-intestazione-presenze">
 
             <h2><strong> Presenze Citius - {{ mese_nome }} {{ anno }} </strong></h2>
             <form method="get" class="row g-2 mb-3" id="filter-form">
@@ -53,11 +45,9 @@
     <table class="table table-bordered table-sm text-center align-middle">
         <thead>
             <tr>
-                <th rowspan="2" class="col-dipendente" style="width: 130px;
-                                                              min-width: 130px;"></th>
+                <th rowspan="2" class="col-dipendente"></th>
 
-                <th rowspan="2" 
-                    style="width: 30px;">&nbsp;</th>
+                <th rowspan="2" class="col-giornilavorativi">&nbsp;</th>
                 {% for giorno in giorni %}
                 <th>{{ giorno.day }}</th>
                 {% endfor %}
@@ -134,8 +124,7 @@
           <!-- Prima riga: nome dipendente + intestazioni per tipo -->
           <tr>
             <th rowspan="2"
-                class="text-start" 
-                style="width: 143px; min-width: 143px;"
+                class="text-start intestazione-saldi-dipendente"
                 id="intestazione-ref"></th>
             <th colspan="4" class="border-left-thick" id="intestazione-ref">ROL</th>
             <th colspan="4" class="border-left-thick" id="intestazione-ref">Ex Festività</th>
@@ -206,35 +195,7 @@
 
 
 
-<style>
 
-    .border-left-thick {
-    border-left: 15px solid #121212 !important;
-    }
-
-    #intestazione-ref {
-        font-size: 23px;
-    }
- 
-    .solo-stampa {
-        display: none;
-    }   
-
-    .sortable {
-        color: #ccc;
-        text-decoration: none;
-    }
-
-    .table-success {
-        margin-bottom: 20px;
-    }
-    /* Evidenziazione dinamica della colonna attiva */
-    #table-saldi td.hover-column,
-    #table-saldi th.hover-column {
-    background-color: rgb(50, 53, 57) !important;
-    }
-    
-</style>
 
 <script>
     /* filtra appena cambio mese */

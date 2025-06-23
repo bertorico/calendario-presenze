@@ -1,9 +1,7 @@
 {% extends 'main/base.html' %}
 {% load widget_tweaks %}
 {% block content %}
-  <div class="container-md"
-       style="min-width: 600px;
-              width: 600px;">
+  <div class="container-md modifica">
 
     <h1>Modifica Permesso</h1>
     <form method="post">{% csrf_token %}
@@ -14,12 +12,17 @@
           {{ field|add_class:"form-control" }}
         </div>
       {% endfor %}
-      <button class="btn btn-success">Salva</button>
 
-      {% if user.is_superuser %}
-      <a href="{% url 'permesso_elimina' object.pk %}" class="btn btn-danger float-end">Elimina</a>
-      {% endif %}
-      
+
+      <div class="display-row-spacearound">
+        {% if user.is_superuser %}
+        <a href="{% url 'permesso_elimina' object.pk %}" class="btn btn-viola float-end">Elimina</a>
+        {% endif %}
+
+        <button class="btn btn-secondary">Salva</button>
+
+      </div>
+  
     </form>
   </div>
 
