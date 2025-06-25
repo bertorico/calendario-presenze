@@ -17,7 +17,7 @@
 
 
 
-    <table class="table table-bordered text-center calendar-table">
+    <table class="table table-bordered text-center calendar-table jost-font-c">
       <thead>
         <tr>
           {% for wd in weekdays %}
@@ -34,16 +34,32 @@
                   
                   
                   <div class="day-header">
-
+                    
+                    {% if not holidays|dict_get:day %}
+                    <!-- BOTTONE AGGIUNGI PERMESSO -->  
                     <a href="{% url 'permesso_inserimento' %}?data={{ day|date:'Y-m-d' }}"
-                      class="btn btn-sm btn-outline-secondary"
+                      class="btn btn-sm btn-outline-secondary btn-add-ev"
                       title="Nuovo permesso">➕
                     </a>
-
+                    
                     
 
                     <a> <strong class="day-number {% if day == today %}oggi{% endif %}">{{ day.day }}</strong> </a>
+                    {% endif %}
 
+
+                    {% if holidays|dict_get:day %}
+
+                    <a href="{% url 'permesso_inserimento' %}?data={{ day|date:'Y-m-d' }}"
+                      class="btn btn-sm btn-outline-secondary btn-add-ev"
+                      title="Nuovo permesso"> 
+                    </a>
+                    
+                    <a> <strong class="day-number {% if day == today %}oggi{% endif %}">{{ day.day }}</strong> </a>
+                    {% endif %}
+
+                  
+                  
                   </div>
 
 
@@ -95,7 +111,7 @@
                                         Smart Working:</p>
 
                               {% for sw, turno in sw_list %}
-                                <div class="mb-1">
+                                <div class="mb-1 div-smartworking">
                                   
                                   <!--<a href="#" class="badge bg-dark text-dark text-decoration-none w-100 d-block"
                                               style="background-color: #212529 !important;

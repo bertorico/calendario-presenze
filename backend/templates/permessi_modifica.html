@@ -3,7 +3,7 @@
 {% block content %}
   <div class="container-md container-modifica">
 
-    <h1>Modifica Permesso</h1>
+    <h1 class="jost-font">Modifica Permesso</h1>
     <form method="post">{% csrf_token %}
       {{ form.media }}
       {% for field in form %}

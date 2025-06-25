@@ -22,6 +22,9 @@
     font-style: normal;
   }
 
+  #permessi_nome_dip {
+    text-align: center !important;
+  }
 
   .h2-presenze {
       color: black !important;

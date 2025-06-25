@@ -90,7 +90,7 @@ class SmartWorkingSchedule(models.Model):
     FRI = "fri"
 
     GIORNI = [(MON, "Lunedì"), (TUE, "Martedì"), (WED, "Mercoledì"), (THU, "Giovedì"), (FRI, "Venerdì")]
-    TURNI  = [("none", "Nessuno"), ("mattina", "Mattina"), ("pomeriggio", "Pomeriggio"), ("full", "Tutto il giorno")]
+    TURNI  = [("none", "Nessuno"), ("mat", "Mattina"), ("pom", "Pomeriggio"), ("full", "Tutto il giorno")]
 
     lunedì    = models.CharField(max_length=15, choices=TURNI, default="none")
     martedì   = models.CharField(max_length=15, choices=TURNI, default="none")
@@ -124,7 +124,7 @@ class SmartWorkingSchedule(models.Model):
 
 
 class SmartWorkingChange(models.Model):
-    TIPO = [("none", "Presente"), ("mattina", "Mattina"), ("pomeriggio", "Pomeriggio"), ("full", "Tutto il giorno")]
+    TIPO = [("none", "Presente"), ("mat", "Mattina"), ("pom", "Pomeriggio"), ("full", "Tutto il giorno")]
 
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
     date = models.DateField()
