@@ -1,9 +1,69 @@
 {% extends 'main/base.html' %}
 {% block content %}
-  <h1>Elimina Permesso</h1>
-  <p>Sei sicuro di voler eliminare il permesso di <strong>{{ object.employee }}</strong> del giorno <strong>{{ object.date|date:"d/m/Y" }}</strong>?</p>
-  <form method="post">{% csrf_token %}
-    <button class="btn btn-danger">Sì, elimina</button>
-    <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
-  </form>
+
+
+<div class="screenshot-bg" id="screenshot-bg"></div>
+<div class="confirmation-overlay">
+  <div class="confirmation-box">
+    <h1>Elimina Permesso</h1>
+    <p>Sei sicuro di voler eliminare il permesso di <strong>{{ object.employee }}</strong> del giorno <strong>{{ object.date|date:"d/m/Y" }}</strong>?</p>
+    <form method="post">{% csrf_token %}
+      <div class="display-row-spacearound">
+        <button class="btn btn-danger">Sì, elimina</button>
+        <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<style>
+  .screenshot-bg {
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(3px) brightness(0.8);
+  z-index: 1;
+}
+
+.confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 1590px !important;
+}
+
+.confirmation-box {
+  background-color: rgba(0, 0, 0, 0.85);
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 0 20px #000;
+  color: white;
+  max-width: 500px;
+  text-align: center;
+}
+
+</style>
+
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const dataUrl = localStorage.getItem("screenshotPermesso");
+    if (dataUrl) {
+      document.getElementById("screenshot-bg").style.backgroundImage = `url(${dataUrl})`;
+      localStorage.removeItem("screenshotPermesso"); // pulizia
+    }
+  });
+</script>
+
+
+
+
+
+
 {% endblock %}

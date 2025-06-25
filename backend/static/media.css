@@ -15,7 +15,15 @@
     background-color: #ffffff;
   }
 
-  h2 {
+  .jost-font {
+    font-family: "Jost", sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 40px !important;
+    font-style: normal;
+  }
+
+
+  .h2-presenze {
       color: black !important;
       margin-top: 40px !important;
   }

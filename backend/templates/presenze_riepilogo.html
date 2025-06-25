@@ -17,7 +17,7 @@
       <!-- INTESTAZIONE -->
       <div class="div-intestazione-presenze">
 
-          <h2 class="h2-presenze"><strong> Presenze Citius<br>{{ mese_nome }} {{ anno }} </strong></h2>
+          <h2 class="h2-presenze jost-font"><strong> Presenze Citius<br>{{ mese_nome }} {{ anno }} </strong></h2>
           <form method="get" class="row g-2 mb-3" id="filter-form">
               <div class="col-auto">
                   <select name="mese" class="form-select">
@@ -26,7 +26,7 @@
                   {% endfor %}
                   </select>
               </div>
-              <div class="col-auto">
+              <div class="col-auto anno">
                   <input type="number" name="anno" value="{{ anno }}" class="form-control"/>
               </div>
 
@@ -41,10 +41,7 @@
       <div class="div-legenda">
         <div class="table-responsive">
           <table class="table table-bordered table-hover table-legenda table-dark table-sm text-center align-middle">
-            <thead>
-              <tr>
-              </tr>
-            </thead>  
+            <thead></thead>  
             <tbody>
               <tr>
                 <td colspan="1">ROL</td>

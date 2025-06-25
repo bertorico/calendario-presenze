@@ -15,7 +15,21 @@ body {
   font-style: normal;
 }
 
+.edu-sa-hand-sahand {
+  font-family: "Edu SA Hand", cursive;
+  font-optical-sizing: auto;
+  font-weight: 12px;
+  font-style: normal;
+}
 
+.jost-font {
+  font-family: "Jost", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 310px;
+  font-style: normal;
+}
+
+/* ----------------------- */
 
 .form-control {
   border-color: #5a2f74 !important;
@@ -32,6 +46,11 @@ body {
   text-align: center !important;
   border-color: #5a2f74 !important;
   width: -webkit-fill-available !important;
+}
+
+
+.anno {
+  width: 150px !important;
 }
 
 /* Month */
@@ -97,6 +116,7 @@ nav.navbar, .navbar {
   padding: 25px 25px 25px 25px;
 }
 
+
 .container-md {
   min-width: 600px;
   width: 600px;
@@ -106,9 +126,26 @@ nav.navbar, .navbar {
   padding: 25px 25px 25px 25px;
 }
 
+.container-confermaelimina {
+
+  width: 600px !important;
+  display: grid;
+  margin: 630px 0 0 348px !important;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background-color: #212529;
+  padding: 25px 25px 25px 25px;
+}
+
+
+.container-modifica {
+  min-width: 600px;
+  width: 600px;
+}
 
 
 
+/*--------------------------------------------*/
 
 /* Titoli */
 h1, h2, h3 {
@@ -399,15 +436,14 @@ input::placeholder {
   height: 130px;
 }
 
-.modifica {
-  min-width: 600px;
-  width: 600px;
-}
+
+
 
 /* PERMESSI LISTA */
 
 #filter-form {
   margin-top: 20px;
+  text-align-last: center;
 }
 
 .div-sel-permessi {
@@ -448,6 +484,8 @@ input::placeholder {
 
 .h2-presenze {
   text-align: center;
+  margin: -10px 0 0 0; 
+  
 }
 
 .separator td {

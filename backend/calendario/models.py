@@ -33,6 +33,7 @@ class Employee(models.Model):
         delta_mattina = datetime.combine(today, self.orario_fine_mattina) - datetime.combine(today, self.orario_inizio_mattina)
         delta_pom     = datetime.combine(today, self.orario_fine_pom) - datetime.combine(today, self.orario_inizio_pom)
         return (delta_mattina + delta_pom).seconds / 3600
+    
     class Meta:
         ordering = ['user__first_name', 'user__last_name']
 
