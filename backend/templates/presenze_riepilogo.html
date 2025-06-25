@@ -177,7 +177,7 @@
           {% for r in riepilogo %}
             <tr class="{% if r.dipendente.dipendente_cons %}d-print-none{% endif %}">
               <!-- Nome -->
-              <td class="text-start" id="permessi_nome_dip">{{ r.dipendente.user.get_full_name }}</td>
+              <td class="text-start permessi_nome_dip">{{ r.dipendente.user.get_full_name }}</td>
 
               <!-- ROL -->
               <td class="border-left-thick">{{ r.inizio_rol|truncate_dec }}</td>

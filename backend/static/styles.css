@@ -326,10 +326,11 @@ h1, h2, h3 {
 
 
 /* colonna smart working */
+
 .col-smartworking {
     width: 49%;
     padding: 0px 0px 0px 0px;
-    margin: -50px 0 -5px 0 !important;
+    margin: -43px 0 -5px 0 !important;
     color: #C5CAE9;
     opacity: 0.7;
 }
@@ -341,7 +342,7 @@ h1, h2, h3 {
 
 .title-smartworking {
   font-size: small !important;
-  margin: -35px 0 10px 50px !important;
+  margin: -35px 0 15px 60px !important;
 }
 
 .ul-smartworking {
@@ -349,6 +350,7 @@ h1, h2, h3 {
   font-size: small !important;
   list-style: none !important;
   opacity: 1;
+  text-align: right;
 
 }
 
@@ -393,6 +395,7 @@ input, select, textarea {
   color: #AAB1FF !important;
   text-shadow: 5px 5px 2px rgba(0, 0, 0, 0.5) !important;
   font-size: 27px !important;
+  margin: -5px 0 0 0;
 }
 
 /* Annulla, elimina ecc. */
@@ -408,8 +411,10 @@ input, select, textarea {
 
 .day-number {
     display: grid;
-    width: 55px !important;
-    height: 55px;
+    align-items: center;
+    justify-content: center;
+    width: 47px;
+    height: 45px;
     font-size: x-large !important;
     font-weight: 700 !important;
     font-size: 1.2rem;
@@ -422,23 +427,26 @@ input, select, textarea {
     border-style: groove;
     border-width: thin;
     margin: 0px 0 0px -120px !important;
-    align-items: center;
 }
+
+
 .day-header {
   display: flex;
   flex-direction: row;
   justify-content: space-around;
-  margin: 10px 0 20px 0;
+  margin: 7px 0 20px 0;
 }
 
 
 .day-number.oggi {
-  color: #5DF2D6; /* o qualunque colore tu voglia */
+  color: #121212; /* o qualunque colore tu voglia */
   background-color: #212529;
-  border: 2px solid #5DF2D6 ;
+  border: 2px solid #121212 ;
   padding: 4px 10px;
   border-radius: 10px;
 }
+
+
 
 
 /* Inserisci Permesso */
