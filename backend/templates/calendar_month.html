@@ -83,8 +83,14 @@
                             <!-- <p>Permessi:</p> -->
                             {% for permesso in permessi %}
                               <div class="mb-1">
-                                <a href="{% url 'permesso_modifica' permesso.id %}"
-                                  class="badge bg-info text-dark text-decoration-none w-100 d-block">
+                                {% if request.user.is_superuser or request.user == permesso.employee.user %}
+                                  <a href="{% url 'permesso_modifica' permesso.id %}"
+                                    class="badge bg-info text-dark text-decoration-none w-100 d-block">
+                                {% else %}
+                                  <a href="#"
+                                    onclick="alert('Non puoi modificare il permesso di un altro utente.')"
+                                    class="badge bg-secondary text-dark text-decoration-none w-100 d-block">
+                                {% endif %}
 
                                   {{ permesso.employee.user.first_name }} - {{ permesso.get_leave_type_display }}<br>
                                   {{ permesso.ora_inizio|time:"H:i" }} a {{ permesso.ora_fine|time:"H:i" }} → {{ permesso.hours|to_hm }}h
