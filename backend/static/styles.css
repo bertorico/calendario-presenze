@@ -504,9 +504,12 @@ input::placeholder {
 /* RIEPILOGO PRESENZE */
 
 .div-presenze {
-  min-width: 1500px;
-  width: 1500px;
-  margin-left: -130px;
+    display: grid !important;
+    min-width: 1500px;
+    width: 1500px;
+    margin-left: -130px;
+    justify-items: center;
+    justify-content: center;
 }
 
 .div-presenze2 {
@@ -519,7 +522,7 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-left: 220px;
+  margin-left: 200px;
 }
 
 .h2-presenze {
@@ -536,6 +539,7 @@ input::placeholder {
 
 .div-note-presenze {
   margin-bottom: 30px;
+  width: 1476px !important;
 }
 
 .col-giornilavorativi {
