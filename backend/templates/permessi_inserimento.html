@@ -2,31 +2,23 @@
 {% load widget_tweaks static %}
 {% block title %}Richiedi Permesso/Ferie{% endblock %}
 {% block content %}
-  <div class="container-md">    
+  <div class="container-permessi-compact">    
     
-    <div class="position-relative div-info">
-      <h1 class="jost-font">Inserisci Permesso</h1>
-      
-
-      <!-- INFO-BOX -->
-      <button type="button" id="info-toggle"
-              class="btn btn-outline-light btn-sm mb-2"
-              title="Apri informazioni">🛈</button>
-
-      <div id="info-box"
-           class="alert alert-info shadow border-1 info-fade">
-        <ul>
-          <li>
-            Inserire una richiesta di permesso o ferie.<br>
-            Una volta salvato <b>non sarà possibile modificarlo o eliminarlo</b>, contattare Mirko per richiedere la cancellazione.
-          </li>
-          <li>
-            Compilare la seconda data solo se necessario
-          </li>
-        </ul>
+    <div class="header-section">
+      <div class="title-centered">
+        <h1 class="jost-font form-title">Inserisci Permesso</h1>
       </div>
+      
+      <button type="button" id="info-toggle"
+              class="btn-info-floating"
+              title="Informazioni">ℹ️</button>
 
-
+      <div id="info-box" class="info-popup">
+        <div class="info-content">
+          <p>• Una volta salvato <strong>non sarà modificabile</strong></p>
+          <p>• Compila la seconda data solo se necessario</p>
+        </div>
+      </div>
     </div>
    
     <form method="post">{% csrf_token %}
@@ -40,103 +32,115 @@
         </div>
       {% endif %}
 
-      <!-- Utente solo se Superuser -->
+      <!-- Utente solo se Superuser - Centrato -->
       {% if user.is_superuser %}
-      <div class="mb-3">
-        <label for="id_employee" class="form-label">Dipendente</label>
-        {{ form.employee|add_class:"form-select" }}
+      <div class="field-group-center">
+        <label for="id_employee" class="field-label">Dipendente</label>
+        {{ form.employee|add_class:"form-select-compact" }}
         {% if form.employee.errors %}
-          <div class="text-danger">
+          <div class="error-text">
             {% for error in form.employee.errors %}
-              <small>{{ error }}</small><br>
+              <small>{{ error }}</small>
             {% endfor %}
           </div>
         {% endif %}
       </div>
       {% endif %}
 
-      <!-- Data -->
-      <div class="mb-3">
-        <label for="id_date" class="form-label">Data</label>
-        {{ form.date|add_class:"form-control" }}
-        {% if form.date.errors %}
-          <div class="text-danger">
-            {% for error in form.date.errors %}
-              <small>{{ error }}</small><br>
-            {% endfor %}
-          </div>
-        {% endif %}
-      </div>
-      <!-- Date fine -->
-
-      <div class="mb-3">
-        <label for="id_data_fine" class="form-label">Data Fine (opzionale)</label>
-        {{ form.data_fine|add_class:"form-control" }}
-        {% if form.data_fine.errors %}
-          <div class="text-danger">
-            {% for error in form.data_fine.errors %}
-              <small>{{ error }}</small><br>
-            {% endfor %}
-          </div>
-        {% endif %}
-      </div>
-
-      <!-- Ore permesso -->
-      <div class="row">
-        <div class="col-md-6 mb-3">
-          <label for="id_ora_inizio" class="form-label">Dalle ore</label>
-          {{ form.ora_inizio|add_class:"form-control" }}
-          {% if form.ora_inizio.errors %}
-            <div class="text-danger">
-              {% for error in form.ora_inizio.errors %}
-                <small>{{ error }}</small><br>
-              {% endfor %}
+      <!-- Layout principale: Orari a sinistra, Date a destra -->
+      <div class="main-layout">
+        <!-- Colonna sinistra: Orari -->
+        <div class="left-column">
+          <div class="time-group-vertical">
+            <label class="field-label">Orario</label>
+            <div class="time-inputs-vertical">
+              <div class="time-field">
+                <label for="id_ora_inizio" class="time-label">Da</label>
+                {{ form.ora_inizio|add_class:"form-control-time" }}
+                {% if form.ora_inizio.errors %}
+                  <div class="error-text">
+                    {% for error in form.ora_inizio.errors %}
+                      <small>{{ error }}</small>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+              <div class="time-field">
+                <label for="id_ora_fine" class="time-label" style="margin: 10px 0 0 0 !important;">A</label>
+                {{ form.ora_fine|add_class:"form-control-time" }}
+                {% if form.ora_fine.errors %}
+                  <div class="error-text">
+                    {% for error in form.ora_fine.errors %}
+                      <small>{{ error }}</small>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
             </div>
-          {% endif %}
-        </div>
-        <div class="col-md-6 mb-3">
-          <label for="id_ora_fine" class="form-label">Alle ore</label>
-          {{ form.ora_fine|add_class:"form-control" }}
-          {% if form.ora_fine.errors %}
-            <div class="text-danger">
-              {% for error in form.ora_fine.errors %}
-                <small>{{ error }}</small><br>
-              {% endfor %}
-            </div>
-          {% endif %}
-        </div>
-      </div>
-
-      <!-- Tipo -->
-      <div class="mb-3">
-        <label for="id_leave_type" class="form-label">Tipo Permesso</label>
-        {{ form.leave_type|add_class:"form-select" }}
-        {% if form.leave_type.errors %}
-          <div class="text-danger">
-            {% for error in form.leave_type.errors %}
-              <small>{{ error }}</small><br>
-            {% endfor %}
           </div>
-        {% endif %}
+        </div>
+
+        <!-- Colonna destra: Date e Tipo -->
+        <div class="right-column">
+          <!-- Date in riga -->
+          <div class="date-row-compact">
+            <div class="date-field">
+              <label for="id_date" class="field-label">Data</label>
+              {{ form.date|add_class:"form-control-compact" }}
+              {% if form.date.errors %}
+                <div class="error-text">
+                  {% for error in form.date.errors %}
+                    <small>{{ error }}</small>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            
+            <div class="date-field">
+              <label for="id_data_fine" class="field-label">Data Fine</label>
+              {{ form.data_fine|add_class:"form-control-compact" |attr:"placeholder:Opzionale" }}
+              {% if form.data_fine.errors %}
+                <div class="error-text">
+                  {% for error in form.data_fine.errors %}
+                    <small>{{ error }}</small>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+          
+          <!-- Tipo permesso -->
+          <div class="type-field-full">
+            <label for="id_leave_type" class="field-label">Tipo</label>
+            {{ form.leave_type|add_class:"form-select-compact" }}
+            {% if form.leave_type.errors %}
+              <div class="error-text">
+                {% for error in form.leave_type.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
       </div>
 
-      <!-- Note -->
-      <div class="mb-3">
-        <label for="id_note" class="form-label">Note</label>
-        {{ form.note|add_class:"form-control" |attr:"placeholder:Note aggiuntive (facoltativo)..." }}
+      <!-- Note sotto tutto -->
+      <div class="field-group">
+        <label for="id_note" class="field-label">Note</label>
+        {{ form.note|add_class:"form-control-notes" |attr:"placeholder:Note aggiuntive (facoltativo)..." |attr:"rows:2" }}
         {% if form.note.errors %}
-          <div class="text-danger">
+          <div class="error-text">
             {% for error in form.note.errors %}
-              <small>{{ error }}</small><br>
+              <small>{{ error }}</small>
             {% endfor %}
           </div>
         {% endif %}
       </div>
 
 
-      <div class="display-row-spacearound" style="gap: 20px; margin-top: 30px;">
-        <button type="submit" class="btn btn-viola">Salva</button>
-        <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
+      <div class="button-group">
+        <button type="submit" class="btn btn-save">Salva Permesso</button>
+        <a href="{% url 'calendar_month' %}" class="btn btn-cancel">Annulla</a>
       </div>
     </form>
   </div>
@@ -181,6 +185,12 @@
 
     toggleBtn.addEventListener("click", function () {
       infoBox.classList.toggle("show");
+      // Cambia l'icona in base allo stato
+      if (infoBox.classList.contains("show")) {
+        toggleBtn.innerHTML = "❌";
+      } else {
+        toggleBtn.innerHTML = "ℹ️";
+      }
     });
   });
 </script>

@@ -1,5 +1,5 @@
 # Calendario - Multi-stage production ready Dockerfile
-FROM python:3.11-slim as base
+FROM python:3.11-slim AS base
 
 # Variabili di ambiente per Python
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # Stage di build per dipendenze
-FROM base as builder
+FROM base AS builder
 
 WORKDIR /app
 
@@ -28,7 +28,7 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
 # Stage finale per runtime
-FROM base as runtime
+FROM base AS runtime
 
 # Installa solo dipendenze runtime necessarie
 RUN apt-get update && apt-get install -y --no-install-recommends \
