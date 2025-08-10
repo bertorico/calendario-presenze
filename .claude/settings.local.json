@@ -16,7 +16,8 @@
       "Bash(git add:*)",
       "Bash(sudo git commit -m \"2.1_risolto_bug_inserimento_ore\")",
       "Bash(sudo git push:*)",
-      "Bash(git remote set-url:*)"
+      "Bash(git remote set-url:*)",
+      "Bash(time docker compose:*)"
     ],
     "deny": []
   }
