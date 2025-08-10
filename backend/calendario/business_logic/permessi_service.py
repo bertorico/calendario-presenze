@@ -49,16 +49,21 @@ class PermessiService:
     
     @classmethod
     def verifica_saldo_disponibile(cls, employee, leave_type, ore_richieste):
-        """Verifica se il saldo è sufficiente per il permesso."""
-        if leave_type in ['ferie', 'rol', 'exfest']:
-            from .balance_service import BalanceService
-            saldi = BalanceService.get_current_balance(employee)
-            saldo_disponibile = saldi.get(leave_type, {}).get('fine', 0)
-            
-            if saldo_disponibile < ore_richieste:
-                raise SaldoInsufficienteError(
-                    leave_type, saldo_disponibile, ore_richieste
-                )
+        """
+        Verifica se il saldo è sufficiente per il permesso.
+        NOTA: Questo metodo non viene più utilizzato - permettiamo saldi negativi.
+        """
+        # Metodo disabilitato - permettiamo sempre saldi negativi
+        pass
+        # if leave_type in ['ferie', 'rol', 'exfest']:
+        #     from .balance_service import BalanceService
+        #     saldi = BalanceService.get_current_balance(employee)
+        #     saldo_disponibile = saldi.get(leave_type, {}).get('fine', 0)
+        #     
+        #     if saldo_disponibile < ore_richieste:
+        #         raise SaldoInsufficienteError(
+        #             leave_type, saldo_disponibile, ore_richieste
+        #         )
     
     @classmethod
     @transaction.atomic
@@ -88,8 +93,7 @@ class PermessiService:
             
             ore_totali = ore_per_giorno * len(giorni_lavorativi)
         
-        # Verifica saldo disponibile
-        cls.verifica_saldo_disponibile(employee, leave_type, ore_totali)
+        # Nota: Non verifichiamo più il saldo disponibile - permettiamo saldi negativi
         
         try:
             for giorno in cls.daterange(data_inizio, data_fine):

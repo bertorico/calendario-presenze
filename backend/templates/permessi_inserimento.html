@@ -31,24 +31,54 @@
    
     <form method="post">{% csrf_token %}
 
+      <!-- Mostra errori generali del form -->
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}
+            <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
       <!-- Utente solo se Superuser -->
       {% if user.is_superuser %}
       <div class="mb-3">
         <label for="id_employee" class="form-label">Dipendente</label>
         {{ form.employee|add_class:"form-select" }}
+        {% if form.employee.errors %}
+          <div class="text-danger">
+            {% for error in form.employee.errors %}
+              <small>{{ error }}</small><br>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
       {% endif %}
 
       <!-- Data -->
       <div class="mb-3">
         <label for="id_date" class="form-label">Data</label>
-        {{ form.date|add_class:"form-control flatpickr-date" }}
+        {{ form.date|add_class:"form-control" }}
+        {% if form.date.errors %}
+          <div class="text-danger">
+            {% for error in form.date.errors %}
+              <small>{{ error }}</small><br>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
       <!-- Date fine -->
 
       <div class="mb-3">
         <label for="id_data_fine" class="form-label">Data Fine (opzionale)</label>
-        {{ form.data_fine|add_class:"form-control flatpickr-date" }}
+        {{ form.data_fine|add_class:"form-control" }}
+        {% if form.data_fine.errors %}
+          <div class="text-danger">
+            {% for error in form.data_fine.errors %}
+              <small>{{ error }}</small><br>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
 
       <!-- Ore permesso -->
@@ -56,10 +86,24 @@
         <div class="col-md-6 mb-3">
           <label for="id_ora_inizio" class="form-label">Dalle ore</label>
           {{ form.ora_inizio|add_class:"form-control" }}
+          {% if form.ora_inizio.errors %}
+            <div class="text-danger">
+              {% for error in form.ora_inizio.errors %}
+                <small>{{ error }}</small><br>
+              {% endfor %}
+            </div>
+          {% endif %}
         </div>
         <div class="col-md-6 mb-3">
           <label for="id_ora_fine" class="form-label">Alle ore</label>
           {{ form.ora_fine|add_class:"form-control" }}
+          {% if form.ora_fine.errors %}
+            <div class="text-danger">
+              {% for error in form.ora_fine.errors %}
+                <small>{{ error }}</small><br>
+              {% endfor %}
+            </div>
+          {% endif %}
         </div>
       </div>
 
@@ -67,12 +111,26 @@
       <div class="mb-3">
         <label for="id_leave_type" class="form-label">Tipo Permesso</label>
         {{ form.leave_type|add_class:"form-select" }}
+        {% if form.leave_type.errors %}
+          <div class="text-danger">
+            {% for error in form.leave_type.errors %}
+              <small>{{ error }}</small><br>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
 
       <!-- Note -->
       <div class="mb-3">
         <label for="id_note" class="form-label">Note</label>
         {{ form.note|add_class:"form-control" |attr:"placeholder:Note aggiuntive (facoltativo)..." }}
+        {% if form.note.errors %}
+          <div class="text-danger">
+            {% for error in form.note.errors %}
+              <small>{{ error }}</small><br>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
 
 
@@ -132,7 +190,7 @@
     // Configurazione Flatpickr per i campi data
     flatpickr(".flatpickr-date", {
       locale: "it",
-      dateFormat: "d/m/Y",
+      dateFormat: "Y-m-d",
       theme: "dark",
       allowInput: true,
       disableMobile: true,

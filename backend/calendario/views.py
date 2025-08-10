@@ -13,6 +13,8 @@ from django.utils.timezone import now
 from django.contrib.auth.views import LoginView
 import logging
 from django.contrib.auth.decorators import login_required
+
+logger = logging.getLogger('calendario')
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django import forms
 from django.http import Http404
@@ -185,6 +187,7 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         return form
 
     def form_valid(self, form):
+        logger.info(f"form_valid chiamato per utente: {self.request.user.username}")
         # Se l'utente non è superuser, assegna l'employee
         if not self.request.user.is_superuser:
             try:
@@ -216,8 +219,15 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
             return redirect(self.success_url)
             
         except CalendarioException as e:
+            logger.error(f"CalendarioException durante creazione permesso: {e}")
             # Il middleware si occuperà di gestire l'errore
             raise e
+
+    def form_invalid(self, form):
+        logger.error(f"Form non valido per utente {self.request.user.username}")
+        logger.error(f"Errori form: {form.errors}")
+        logger.error(f"Errori non-field: {form.non_field_errors}")
+        return super().form_invalid(form)
 
     def invia_mail_permesso(self, permesso):
         try:

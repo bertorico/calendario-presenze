@@ -41,6 +41,9 @@ class PermessiForm(forms.ModelForm):
             'date': 'Data',
             'leave_type': 'Tipo',
         }
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
+        }
 
 
 
