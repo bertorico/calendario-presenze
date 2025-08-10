@@ -1,4 +1,5 @@
-I use gitea installed locally at http://192.168.178.79:3055
+I use gitea installed locally at http://192.168.178.79:3500
+l'utente è balbettoni e la password è thegame23, inseriscile tu per completare il push.
 
 Create a commit with this comment: $ARGUMENTS
 
