@@ -25,7 +25,11 @@ from django.template.loader import render_to_string
 from django.views import View
 from django.shortcuts import redirect, render
 from decimal import Decimal, getcontext
-from .services import BalanceCalculator
+from .business_logic.permessi_service import PermessiService  
+from .business_logic.balance_service import BalanceService
+from .exceptions import CalendarioException
+# Importo BalanceCalculator dal file originale services.py (import lazy per evitare circolari)
+BalanceCalculator = None  # Sarà inizializzato nel metodo che lo usa
 from django.forms import HiddenInput
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -78,12 +82,27 @@ class CalendarView(TemplateView):
         for p in permessi:
             permessi_per_giorno.setdefault(p.date, []).append(p)
 
-        schedules = {s.employee_id: s for s in SmartWorkingSchedule.objects.select_related('employee')}
-        changes = SmartWorkingChange.objects.filter(date__year=year, date__month=month)
-        change_map = {(c.employee_id, c.date): c.smartworking for c in changes}
+        # Ottimizzazione query smart working con prefetch
+        employees = Employee.objects.select_related('user').prefetch_related(
+            'smartworkingschedule',
+            models.Prefetch(
+                'smartworkingchange_set',
+                queryset=SmartWorkingChange.objects.filter(date__year=year, date__month=month)
+            )
+        )
+        
+        schedules = {}
+        change_map = {}
+        for emp in employees:
+            try:
+                schedules[emp.id] = emp.smartworkingschedule
+            except SmartWorkingSchedule.DoesNotExist:
+                pass
+            
+            for change in emp.smartworkingchange_set.all():
+                change_map[(emp.id, change.date)] = change.smartworking
 
         smartworking_per_day = defaultdict(list)
-        employees = Employee.objects.select_related('user')
 
         for emp in employees:
             sched = schedules.get(emp.id)
@@ -172,35 +191,33 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
                 employee = Employee.objects.get(user=self.request.user)
             except Employee.DoesNotExist:
                 raise Http404("Dipendente non trovato per l'utente attuale")
-            form.instance.employee = employee
         else:
             employee = form.cleaned_data['employee']
 
         data_inizio = form.cleaned_data['date']
         data_fine = form.cleaned_data.get('data_fine') or data_inizio
 
-        delta = (data_fine - data_inizio).days
-
-        permessi_creati = []
-
-        for i in range(delta + 1):
-            giorno = data_inizio + timedelta(days=i)
-            permesso = PermessiRichiesta(
+        try:
+            # Usa il nuovo servizio per creare i permessi
+            permessi_creati = PermessiService.crea_permesso_range(
                 employee=employee,
-                date=giorno,
+                data_inizio=data_inizio,
+                data_fine=data_fine,
                 ora_inizio=form.cleaned_data['ora_inizio'],
                 ora_fine=form.cleaned_data['ora_fine'],
                 leave_type=form.cleaned_data['leave_type'],
                 note=form.cleaned_data['note'],
+                user=self.request.user
             )
-            permesso.save()
-            permessi_creati.append(permesso)
-
-            # Solo il primo invia email (puoi ciclare se vuoi)
-            if i == 0:
-                self.invia_mail_permesso(permesso)
-
-        return redirect(self.success_url)
+            
+            # Invalida cache saldi
+            BalanceService.invalidate_cache(employee)
+            
+            return redirect(self.success_url)
+            
+        except CalendarioException as e:
+            # Il middleware si occuperà di gestire l'errore
+            raise e
 
     def invia_mail_permesso(self, permesso):
         try:
@@ -338,13 +355,38 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
 
 
 @require_POST
-@csrf_exempt
+@login_required
 def elimina_permessi_multipli(request):
     if not request.user.is_superuser:
-        return HttpResponse(status=403)
+        return HttpResponse("Accesso negato", status=403)
 
-    ids = request.POST.getlist("ids")
-    PermessiRichiesta.objects.filter(id__in=ids).delete()
+    # Validazione robusta degli ID
+    try:
+        ids = [int(x) for x in request.POST.getlist("ids") if x.isdigit()]
+        if not ids:
+            return HttpResponse("Nessun ID valido fornito", status=400)
+        
+        # Verifica che i permessi esistano e appartengano all'utente (se non admin)
+        queryset = PermessiRichiesta.objects.filter(id__in=ids)
+        if not request.user.is_superuser:
+            queryset = queryset.filter(employee__user=request.user)
+        
+        deleted_count = queryset.count()
+        queryset.delete()
+        
+        # Log dell'operazione
+        import logging
+        logger = logging.getLogger('calendario')
+        logger.info(f"Utente {request.user.username} ha eliminato {deleted_count} permessi con IDs: {ids}")
+        
+    except ValueError:
+        return HttpResponse("ID non validi", status=400)
+    except Exception as e:
+        import logging
+        logger = logging.getLogger('calendario')
+        logger.error(f"Errore durante eliminazione permessi multipli: {e}")
+        return HttpResponse("Errore interno del server", status=500)
+
     return redirect('permessi_lista')
 
 
@@ -369,10 +411,27 @@ def calcola_presenze_mese(request):
     end_date = date(anno, mese, monthrange(anno, mese)[1])
 
     # 2) Se user è superuser, prendo tutti i dipendenti, altrimenti solo sé stesso
+    # Ottimizzazione: prefetch dei saldi per evitare query multiple
     if request.user.is_superuser:
-        dipendenti = Employee.objects.select_related("user").all()
+        dipendenti = Employee.objects.select_related("user").prefetch_related(
+            models.Prefetch(
+                'saldoore_set',
+                queryset=SaldoOre.objects.filter(
+                    data_riferimento__year=anno,
+                    data_riferimento__month__lte=mese
+                ).order_by('-data_riferimento')
+            )
+        ).all()
     else:
-        dipendenti = Employee.objects.filter(user=request.user).select_related("user")
+        dipendenti = Employee.objects.filter(user=request.user).select_related("user").prefetch_related(
+            models.Prefetch(
+                'saldoore_set',
+                queryset=SaldoOre.objects.filter(
+                    data_riferimento__year=anno,
+                    data_riferimento__month__lte=mese
+                ).order_by('-data_riferimento')
+            )
+        )
 
     # 3) Carico tutti i permessi e le festività utili
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
@@ -450,8 +509,14 @@ def calcola_presenze_mese(request):
             righe["tot_T"] += ticket_ok
 
         # 7b) Calcolo saldi iniziale, maturato, goduto e saldo finale con BalanceCalculator
-        bal = BalanceCalculator(emp, anno, mese)
-        saldi = bal.calculate()
+        try:
+            # Lazy import per evitare import circolari
+            from . import services as old_services
+            bal = old_services.BalanceCalculator(emp, anno, mese)
+            saldi = bal.calculate()
+        except (ImportError, AttributeError):
+            # Fallback con BalanceService
+            saldi = BalanceService.get_current_balance(emp, anno, mese)
 #        print(f"{emp.user.username} - ferie maturate: {saldi['ferie']['maturate']}")        
         for tipo, vals in saldi.items():
             righe[f"inizio_{tipo}"]   = vals['inizio']

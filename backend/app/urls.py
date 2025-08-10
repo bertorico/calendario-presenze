@@ -21,12 +21,18 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 from calendario.forms import CustomLoginForm
+from calendario.health_views import health_check, readiness_check, liveness_check
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('calendario.urls')),  # o il nome della tua app principale
     path('accounts/login/', auth_views.LoginView.as_view(template_name='registration/login.html', authentication_form=CustomLoginForm), name='login'),
-    path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),  
+    path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
+    
+    # Health check endpoints per Docker e orchestrazione
+    path('health/', health_check, name='health_check'),
+    path('ready/', readiness_check, name='readiness_check'),
+    path('live/', liveness_check, name='liveness_check'),
 ]
 
 # Gestione file statici/media/exports solo in sviluppo

@@ -34,54 +34,50 @@
       <!-- Utente solo se Superuser -->
       {% if user.is_superuser %}
       <div class="mb-3">
-        <label for="id_employee">Dipendente</label>
+        <label for="id_employee" class="form-label">Dipendente</label>
         {{ form.employee|add_class:"form-select" }}
       </div>
       {% endif %}
 
       <!-- Data -->
       <div class="mb-3">
-        <label for="id_date">Data</label>
-        {{ form.date|add_class:"form-control" }}
-        <script>
-          document.addEventListener("DOMContentLoaded", function() {
-            document.getElementById("id_date").type = "date";
-          });
-        </script>
+        <label for="id_date" class="form-label">Data</label>
+        {{ form.date|add_class:"form-control flatpickr-date" }}
       </div>
       <!-- Date fine -->
 
       <div class="mb-3">
-        <label for="id_data_fine">Al (opzionale)</label>
-        {{ form.data_fine|add_class:"form-control" }}
+        <label for="id_data_fine" class="form-label">Data Fine (opzionale)</label>
+        {{ form.data_fine|add_class:"form-control flatpickr-date" }}
       </div>
 
       <!-- Ore permesso -->
-      <div class="mb-3">
-        <label for="id_ora_inizio">Dalle ore</label>
-        {{ form.ora_inizio|add_class:"form-control" }}
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="id_ora_inizio" class="form-label">Dalle ore</label>
+          {{ form.ora_inizio|add_class:"form-control" }}
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="id_ora_fine" class="form-label">Alle ore</label>
+          {{ form.ora_fine|add_class:"form-control" }}
+        </div>
       </div>
-      <div class="mb-3">
-        <label for="id_ora_fine">Alle ore</label>
-        {{ form.ora_fine|add_class:"form-control" }}
-      </div>
-
 
       <!-- Tipo -->
       <div class="mb-3">
-        <label for="id_leave_type">Tipo</label>
+        <label for="id_leave_type" class="form-label">Tipo Permesso</label>
         {{ form.leave_type|add_class:"form-select" }}
       </div>
 
       <!-- Note -->
       <div class="mb-3">
-        <label for="id_note">Note</label>
-        {{ form.note|add_class:"form-control" |attr:"placeholder:Facoltativo..." }}
+        <label for="id_note" class="form-label">Note</label>
+        {{ form.note|add_class:"form-control" |attr:"placeholder:Note aggiuntive (facoltativo)..." }}
       </div>
 
 
-      <div class="display-row-spacearound">
-        <button class="btn btn-viola">Salva</button>
+      <div class="display-row-spacearound" style="gap: 20px; margin-top: 30px;">
+        <button type="submit" class="btn btn-viola">Salva</button>
         <a href="{% url 'calendar_month' %}" class="btn btn-secondary">Annulla</a>
       </div>
     </form>
@@ -127,6 +123,29 @@
 
     toggleBtn.addEventListener("click", function () {
       infoBox.classList.toggle("show");
+    });
+  });
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // Configurazione Flatpickr per i campi data
+    flatpickr(".flatpickr-date", {
+      locale: "it",
+      dateFormat: "d/m/Y",
+      theme: "dark",
+      allowInput: true,
+      disableMobile: true,
+      monthSelectorType: "dropdown",
+      yearSelectorType: "dropdown",
+      prevArrow: "‹",
+      nextArrow: "›",
+      onReady: function(selectedDates, dateStr, instance) {
+        instance.calendarContainer.style.background = "#2c2c2c";
+        instance.calendarContainer.style.border = "2px solid #5a2f74";
+        instance.calendarContainer.style.borderRadius = "8px";
+        instance.calendarContainer.style.boxShadow = "0 8px 32px rgba(0, 0, 0, 0.5)";
+      }
     });
   });
 </script>

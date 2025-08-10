@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Promemoria Ferie Accumulate</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .header { background-color: #f8f9fa; padding: 15px; border-radius: 5px; }
+        .content { margin: 20px 0; }
+        .highlight { background-color: #fff3cd; padding: 10px; border-radius: 5px; border-left: 4px solid #ffc107; }
+        .footer { margin-top: 30px; font-size: 12px; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Promemoria Ferie Accumulate</h2>
+        <p>Ciao <strong>{{ dipendente }}</strong>,</p>
+    </div>
+    
+    <div class="content">
+        <p>Ti ricordiamo che hai attualmente <strong>{{ ore_accumulate }} ore</strong> di ferie accumulate per l'anno {{ anno }}.</p>
+        
+        <div class="highlight">
+            <p><strong>Nota importante:</strong> Ti consigliamo di pianificare l'utilizzo delle tue ferie accumulate per evitare perdite a fine anno.</p>
+        </div>
+        
+        <p>Puoi consultare il tuo saldo completo e richiedere ferie attraverso il sistema di calendario aziendale.</p>
+        
+        <p>Per qualsiasi domanda, contatta l'ufficio del personale.</p>
+    </div>
+    
+    <div class="footer">
+        <p>Questo è un messaggio automatico del sistema calendario aziendale.</p>
+        <p>Non rispondere a questa email.</p>
+    </div>
+</body>
+</html>

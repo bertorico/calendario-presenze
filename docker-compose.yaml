@@ -1,30 +1,30 @@
-# Calendario
+# Calendario Docker Compose - Enterprise Setup
+version: '3.8'
+
 services:
-  web:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: calendario-backend
-    networks:
-      default:
-        aliases:
-          - backend    
-    command: ./entrypoint.sh
+  # Redis per cache e message broker
+  redis:
+    image: redis:7-alpine
+    container_name: calendario-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
-      - ./backend:/app
-      - ./backend/media:/app/media
+      - redis_data:/data
     ports:
-      - "8050:8000"
-    env_file:
-      - .env
-    depends_on:
-      - db
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - calendario_network
 
-
+  # PostgreSQL Database
   db:
     image: postgres:14
     container_name: calendario-db
-    restart: always
+    restart: unless-stopped
     env_file:
       - .env
     environment:
@@ -33,24 +33,148 @@ services:
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
     volumes:
       - ./postgres_calendario_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER}"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - calendario_network
 
+  # Django Web Application
+  web:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: calendario-backend
+    restart: unless-stopped
+    command: ./entrypoint.sh
+    volumes:
+      - ./backend:/app
+      - media_volume:/app/media
+      - logs_volume:/app/logs
+      - static_volume:/app/staticfiles
+    ports:
+      - "8050:8000"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/", "||", "exit", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - calendario_network
 
+  # Celery Worker per task background
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: calendario-celery-worker
+    restart: unless-stopped
+    command: ./entrypoint-celery.sh celery -A app worker -l info --concurrency=2
+    volumes:
+      - ./backend:/app
+      - media_volume:/app/media
+      - logs_volume:/app/logs
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "celery", "-A", "app", "inspect", "ping"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+    networks:
+      - calendario_network
+
+  # Celery Beat per task schedulati
+  celery-beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: calendario-celery-beat
+    restart: unless-stopped
+    command: ./entrypoint-celery.sh celery -A app beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    volumes:
+      - ./backend:/app
+      - media_volume:/app/media
+      - logs_volume:/app/logs
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+    networks:
+      - calendario_network
+
+  # PgAdmin per gestione database
   pgadmin:
     image: dpage/pgadmin4:latest
-    container_name: pgadmin
+    container_name: calendario-pgadmin
+    restart: unless-stopped
     user: "5050:5050"
     ports:
-      - 5050:80
+      - "5050:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - ./pgadmin-data/:/var/lib/pgadmin/
     networks:
-      default:
-        aliases:
-          - backend
+      - calendario_network
+
+  # Flower per monitoraggio Celery (opzionale, solo in development)
+  flower:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: calendario-flower
+    restart: unless-stopped
+    command: celery -A app flower --port=5555
+    ports:
+      - "5555:5555"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - logs_volume:/app/logs
+    networks:
+      - calendario_network
+    profiles:
+      - monitoring
+
+volumes:
+  redis_data:
+  static_volume:
+  media_volume:
+  logs_volume:
+
+networks:
+  calendario_network:
+    driver: bridge
 
 

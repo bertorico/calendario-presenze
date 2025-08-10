@@ -1,8 +1,13 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from datetime import datetime, date, timedelta, time
 from django.core.validators import MinValueValidator, MaxValueValidator
 from decimal import Decimal
+from .validators import (
+    validate_orario_lavoro, validate_data_permesso, 
+    validate_percentuale_part_time, validate_ore_positive
+)
 
 
 class Employee(models.Model):
@@ -15,7 +20,11 @@ class Employee(models.Model):
         max_digits=5,
         decimal_places=2,
         default=Decimal('100.00'),
-        validators=[MinValueValidator(Decimal('0.00')), MaxValueValidator(Decimal('100.00'))],
+        validators=[
+            MinValueValidator(Decimal('0.01')), 
+            MaxValueValidator(Decimal('100.00')),
+            validate_percentuale_part_time
+        ],
         help_text="Percentuale di contratto (es. 50.00 per 50%)"
     )
 
@@ -57,7 +66,22 @@ class PermessiRichiesta(models.Model):
     class Meta:
         ordering = ['-date']
 
+    def clean(self):
+        """Validazione personalizzata del modello."""
+        super().clean()
+        
+        # Valida orari
+        if self.ora_inizio and self.ora_fine:
+            validate_orario_lavoro(self.ora_inizio, self.ora_fine)
+        
+        # Valida data
+        if self.date:
+            validate_data_permesso(self.date)
+    
     def save(self, *args, **kwargs):
+        # Esegui validazione completa prima del salvataggio
+        self.full_clean()
+        
         start = datetime.combine(self.date, self.ora_inizio)
         end   = datetime.combine(self.date, self.ora_fine)
 

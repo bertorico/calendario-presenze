@@ -1,26 +1,67 @@
-# Calendario
-FROM python:3.11-slim
+# Calendario - Multi-stage production ready Dockerfile
+FROM python:3.11-slim as base
 
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+# Variabili di ambiente per Python
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONHASHSEED=random \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Stage di build per dipendenze
+FROM base as builder
 
-# Imposta Workdir e aggiorna
 WORKDIR /app
-RUN apt update && apt upgrade -y
-RUN apt update && apt install exa -y 
 
+# Installa dipendenze di sistema per build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
 
+# Installa dipendenze Python in un virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Copia i file dei requisiti e installa le dipendenze
 COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
+# Stage finale per runtime
+FROM base as runtime
 
-# Copia il resto del codice
+# Installa solo dipendenze runtime necessarie
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    netcat-traditional \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Copia virtual environment dal builder
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Imposta workdir
+WORKDIR /app
+
+# Copia il codice dell'applicazione
 COPY . .
 
+# Crea directory necessarie
+RUN mkdir -p logs media staticfiles
+
+# Rende eseguibile l'entrypoint
 RUN chmod +x entrypoint.sh
 
-# Imposta l'entrypoint e il comando di avvio
-#ENTRYPOINT ["/entrypoint.sh"]
+# Rimangono come root per evitare problemi di permessi con volumi
+
+# Health check per container
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/health/ 2>/dev/null || exit 1
+
+# Espone porta
+EXPOSE 8000
+
+# Entrypoint e comando di default
+ENTRYPOINT ["./entrypoint.sh"]
