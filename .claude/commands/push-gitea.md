@@ -11,3 +11,4 @@ Follow these steps:
 4. Salva gli aggiornamenti `git add .`
 5. Acquisisci il secondo $ARGUMENTS
 6. Passa il secondo $ARGUMENTS come commit `sudo git commit -m "$ARGUMENTS"`
+7. Fai push con come del primo $ARGUMENTS `sudo git push -u origin $ARGUMENTS` 
