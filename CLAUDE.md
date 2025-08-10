@@ -122,3 +122,41 @@ File `.env` con variabili per:
 - **5050**: PgAdmin
 - **5555**: Flower (monitoring Celery, solo development)
 - **6379**: Redis (esposto per debug)
+
+### Scripts di Manutenzione
+
+#### Backup Database
+```bash
+./scripts/backup-db.sh
+```
+Esegue backup automatico del database PostgreSQL con timestamp e compressione.
+I backup vengono mantenuti per 7 giorni.
+
+#### Healthcheck Sistema
+```bash
+./scripts/healthcheck.sh
+```
+Verifica completa dello stato del sistema:
+- Status containers
+- Connettività database e Redis
+- Endpoint health Django
+- Status Celery worker
+
+#### Configurazione Multi-Environment
+Il progetto ora supporta configurazioni separate:
+- `app/settings/base.py` - Configurazioni condivise
+- `app/settings/development.py` - Settings per sviluppo
+- `app/settings/production.py` - Settings ottimizzati per produzione
+
+Per usare environment specifico:
+```bash
+export DJANGO_SETTINGS_MODULE=app.settings.production
+# oppure
+export DJANGO_SETTINGS_MODULE=app.settings.development
+```
+
+#### File Configurazione
+- `.env.example` - Template per variabili ambiente
+- `backend/.dockerignore` - Ottimizzazione build context Docker
+- `logs/` - Directory centralizzata per file di log
+- `backups/` - Directory per backup database
