@@ -38,28 +38,34 @@ docker compose up --build -d web db redis celery-worker celery-beat pgadmin
 
 ### Variabili Ambiente (.env)
 ```bash
-# Django Base
-DEBUG=True
-SECRET_KEY=your-secret-key
-ALLOWED_HOSTS=*
-
-# Database
-DATABASE_NAME=db_calendario
-DATABASE_USER=your-user
-DATABASE_PASSWORD=your-password
+# Database Configuration
+DATABASE_NAME=calendario_db
+DATABASE_USER=calendario_user
+DATABASE_PASSWORD=your_secure_password
 DATABASE_HOST=db
+DATABASE_PORT=5432
 
-# Redis & Celery
+# Django Configuration
+SECRET_KEY=your_secret_key_here
+DEBUG=False
+ALLOWED_HOSTS=localhost,127.0.0.1,your-domain.com
+
+# Redis Configuration
 REDIS_URL=redis://redis:6379/0
+
+# Celery Configuration
 CELERY_BROKER_URL=redis://redis:6379/0
-CELERY_RESULT_BACKEND=redis://redis:6379/1
+CELERY_RESULT_BACKEND=redis://redis:6379/0
 
-# Email
-MAIL_DJANGO=your-email@domain.com
-PASSWD_MAIL_DJANGO=your-app-password
+# Email Configuration
+MAIL_DJANGO=your-email@company.com
+PASSWD_MAIL_DJANGO=your_app_password
 
-# Performance
-GUNICORN_WORKERS=4
+# PgAdmin Configuration
+PGADMIN_EMAIL=admin@company.com
+PGADMIN_PASSWORD=pgadmin_password
+
+# Logging Level
 DJANGO_LOG_LEVEL=INFO
 ```
 
@@ -295,6 +301,50 @@ Per problemi o domande:
 2. Verifica health check: `curl http://localhost:8050/health/`
 3. Controlla configurazione .env
 4. Consulta questa documentazione
+
+## 📄 File di Configurazione
+
+### Template Configurazione
+Per configurare correttamente il progetto, usa le seguenti configurazioni di esempio:
+
+```bash
+# Database Configuration
+DATABASE_NAME=calendario_db
+DATABASE_USER=calendario_user
+DATABASE_PASSWORD=your_secure_password
+DATABASE_HOST=db
+DATABASE_PORT=5432
+
+# Django Configuration  
+SECRET_KEY=your_secret_key_here
+DEBUG=False  # ⚠️ Sempre False in produzione
+ALLOWED_HOSTS=localhost,127.0.0.1,your-domain.com
+
+# Redis Configuration
+REDIS_URL=redis://redis:6379/0
+
+# Celery Configuration
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+# Email Configuration
+MAIL_DJANGO=your-email@company.com
+PASSWD_MAIL_DJANGO=your_app_password
+
+# PgAdmin Configuration
+PGADMIN_EMAIL=admin@company.com
+PGADMIN_PASSWORD=pgadmin_password
+
+# Logging Level
+DJANGO_LOG_LEVEL=INFO
+```
+
+### Variabili Critiche per Produzione
+- **SECRET_KEY**: Genera una chiave sicura unica (min 50 caratteri)
+- **DEBUG**: Imposta sempre a `False` in produzione
+- **ALLOWED_HOSTS**: Specifica solo domini autorizzati
+- **DATABASE_PASSWORD**: Usa password robuste (min 12 caratteri)
+- **PGADMIN_PASSWORD**: Password per accesso interfaccia PgAdmin
 
 ## 🎯 Prossimi Passi
 
