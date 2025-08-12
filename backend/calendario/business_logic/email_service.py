@@ -30,10 +30,11 @@ class EmailService:
         Invia email di notifica per un nuovo permesso.
         Estrae la logica da PermessiAddView.invia_mail_permesso.
         """
+        # Rate limiting PRIMA del try generale
+        if user:
+            validate_email_rate_limit(user, 'permesso')
+        
         try:
-            # Rate limiting
-            if user:
-                validate_email_rate_limit(user, 'permesso')
             
             # Trova l'admin
             try:
@@ -44,6 +45,11 @@ class EmailService:
                 if not admin:
                     logger.warning("Nessun admin trovato per l'invio email")
                     return False
+            
+            # Verifica che l'admin abbia email configurata
+            if not admin.email:
+                logger.warning(f"Admin {admin.username} non ha email configurata")
+                return False
             
             # Formatta date
             data = permesso.date
@@ -80,16 +86,39 @@ class EmailService:
                 to=[admin.email]
             )
             msg.attach_alternative(html_content, "text/html")
-            msg.send()
             
-            # Log successo
-            logger.info(f"Email inviata per permesso {permesso.id} di {permesso.employee.user.username}")
+            # Log dettagli email prima dell'invio
+            logger.info(f"📧 Tentativo invio email: {subject}")
+            logger.info(f"   Da: {msg.from_email} -> A: {msg.to}")
+            logger.debug(f"   Permesso ID: {permesso.id}, Employee: {permesso.employee.user.username}")
+            logger.debug(f"   Template: mail_permesso.html, Giorni: {giorni_lavorativi}")
             
-            # Imposta rate limit
-            if user:
-                cache.set(f"email_rate_{user.id}_permesso", True, 300)  # 5 minuti
-            
-            return True
+            # Invia email con logging dettagliato
+            try:
+                result = msg.send()
+                logger.info(f"✅ SMTP send() riuscito! Risultato: {result}")
+                logger.info(f"   Permesso {permesso.id} di {permesso.employee.user.username}")
+                
+                # Imposta rate limit SOLO dopo invio riuscito (se abilitato)
+                if user:
+                    import os
+                    rate_limit_seconds = int(os.getenv('EMAIL_RATE_LIMIT_SECONDS', '300'))
+                    if rate_limit_seconds > 0:
+                        cache.set(f"email_rate_{user.id}_permesso", True, rate_limit_seconds)
+                        logger.debug(f"   Rate limit impostato per user {user.id} ({rate_limit_seconds}s)")
+                    else:
+                        logger.debug(f"   Rate limiting disabilitato per user {user.id}")
+                
+                return True
+                
+            except Exception as smtp_error:
+                logger.error(f"❌ ERRORE SMTP durante invio email!")
+                logger.error(f"   Tipo: {type(smtp_error).__name__}")
+                logger.error(f"   Messaggio: {smtp_error}")
+                logger.error(f"   Subject: {subject}")
+                logger.error(f"   To: {admin.email}")
+                # NON impostare rate limit se l'invio fallisce
+                return False
             
         except Exception as e:
             logger.error(f"Errore invio email per permesso {permesso.id}: {e}")

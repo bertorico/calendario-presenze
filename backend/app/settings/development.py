@@ -55,6 +55,11 @@ LOGGING = {
             'level': 'DEBUG',
             'propagate': False,
         },
+        'django.core.mail': {
+            'handlers': ['console', 'file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
     },
 }
 
@@ -62,5 +67,5 @@ LOGGING = {
 if DEBUG:
     DATABASES['default']['OPTIONS'] = {}
 
-# Email backend per testing
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# Email backend eredita da base.py (SMTP)
+# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # Solo per debug

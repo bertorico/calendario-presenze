@@ -76,6 +76,11 @@ LOGGING = {
             'level': 'ERROR',
             'propagate': False,
         },
+        'django.core.mail': {
+            'handlers': ['console', 'file_info'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
 

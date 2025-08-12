@@ -229,62 +229,7 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         logger.error(f"Errori non-field: {form.non_field_errors}")
         return super().form_invalid(form)
 
-    def invia_mail_permesso(self, permesso):
-        try:
-            admin = User.objects.get(username='root')
-
-            MESI_IT = {
-                1: "gennaio", 2: "febbraio", 3: "marzo", 4: "aprile", 5: "maggio", 6: "giugno",
-                7: "luglio", 8: "agosto", 9: "settembre", 10: "ottobre", 11: "novembre", 12: "dicembre"
-            }
-
-            data = permesso.date
-            data_it = f"{data.day} {MESI_IT[data.month]} {data.year}"
-
-            data_fine_str = self.request.POST.get("data_fine")
-            data_fine = date.fromisoformat(data_fine_str) if data_fine_str else None  # ✅ spostato qui sopra
-
-            ## Calcolo giorni se presi più di uno
-            giorni_lavorativi = 0
-            if data_fine and data_fine != permesso.date:
-                giorni_festivi = {
-                    f.data if not f.ricorrente else date(data.year, f.data.month, f.data.day)
-                    for f in Festivita.objects.all()
-                }
-                for i in range((data_fine - permesso.date).days + 1):
-                    giorno = permesso.date + timedelta(days=i)
-                    if giorno.weekday() < 5 and giorno not in giorni_festivi:
-                        giorni_lavorativi += 1
-
-
-            tipo = permesso.get_leave_type_display().upper()
-
-            if data_fine and data_fine != permesso.date:
-                data_fine_it = f"{data_fine.day} {MESI_IT[data_fine.month]} {data_fine.year}"
-                subject = f"{tipo} richiesto da {permesso.employee.user.get_full_name()} dal {data_it} al {data_fine_it}"
-            else:
-                subject = f"{tipo} richiesto da {permesso.employee.user.get_full_name()} per il {data_it}"
-
-            from_email = None
-            to = [admin.email]
-
-            html_content = render_to_string("email/mail_permesso.html", {
-                'dipendente': permesso.employee.user.get_full_name(),
-                'data': permesso.date,
-                'data_fine': data_fine,
-                'inizio': permesso.ora_inizio,
-                'fine': permesso.ora_fine,
-                'tipo': permesso.get_leave_type_display(),
-                'note': permesso.note,
-                'giorni_lavorativi': giorni_lavorativi,
-            })
-
-            msg = EmailMultiAlternatives(subject, html_content, from_email, to)
-            msg.attach_alternative(html_content, "text/html")
-            msg.send()
-
-        except User.DoesNotExist:
-            pass
+    # Metodo rimosso - ora si usa EmailService.invia_notifica_permesso() tramite PermessiService
 
 
     def get_initial(self):

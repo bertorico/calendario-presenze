@@ -116,6 +116,22 @@ File `.env` con variabili per:
 - Redis/Celery
 - Email SMTP
 - Debug e sicurezza
+- **Rate limiting email configurabile**
+
+#### Rate Limiting Email
+Sistema configurabile tramite variabile `EMAIL_RATE_LIMIT_SECONDS`:
+- `0` = Rate limiting **DISABILITATO** (email illimitate)
+- `60` = 1 email ogni minuto  
+- `300` = 1 email ogni 5 minuti (default)
+- Qualsiasi valore > 0 = Rate limiting personalizzato
+
+```bash
+# Nel file .env
+EMAIL_RATE_LIMIT_SECONDS=0  # Disabilita completamente
+
+# Comando diagnosi email
+docker compose exec web python manage.py diagnose_email
+```
 
 ### Struttura Porte
 - **8050**: Applicazione web principale

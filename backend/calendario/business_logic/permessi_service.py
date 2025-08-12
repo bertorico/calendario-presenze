@@ -119,7 +119,11 @@ class PermessiService:
             
             # Invia email di notifica
             if permessi_creati and user:
-                EmailService.invia_notifica_permesso(permessi_creati[0], data_fine, user)
+                email_sent = EmailService.invia_notifica_permesso(permessi_creati[0], data_fine, user)
+                if email_sent:
+                    logger.info(f"Email di notifica inviata per permessi di {employee.user.username}")
+                else:
+                    logger.warning(f"Email di notifica NON inviata per permessi di {employee.user.username}")
             
             return permessi_creati
             

@@ -90,14 +90,19 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# Email Configuration
+# Email Configuration con fallback
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.office365.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
+
+# Configurazione primaria Office365
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.office365.com')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_HOST_USER = os.getenv('MAIL_DJANGO')
 EMAIL_HOST_PASSWORD = os.getenv('PASSWD_MAIL_DJANGO')
 DEFAULT_FROM_EMAIL = os.getenv('MAIL_DJANGO')
+
+# Configurazione fallback Gmail (se necessario)
+# Per usare Gmail: impostare EMAIL_HOST=smtp.gmail.com nel .env
 
 # Internationalization
 LANGUAGE_CODE = 'en-us'

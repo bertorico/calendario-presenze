@@ -47,13 +47,25 @@ def validate_ore_positive(value):
 
 
 def validate_email_rate_limit(user, email_type='permesso'):
-    """Valida il rate limiting per l'invio email (implementazione base)."""
+    """Valida il rate limiting per l'invio email (configurabile via ENV)."""
+    import os
     from django.core.cache import cache
+    
+    # Leggi configurazione rate limiting (0 = disabilitato)
+    rate_limit_seconds = int(os.getenv('EMAIL_RATE_LIMIT_SECONDS', '300'))
+    
+    # Se è 0, rate limiting disabilitato
+    if rate_limit_seconds == 0:
+        return  # Nessun controllo
+    
     cache_key = f"email_rate_{user.id}_{email_type}"
     
-    # Controlla se ha già inviato email nelle ultime 5 minuti
+    # Controlla se ha già inviato email nel periodo di rate limiting
     if cache.get(cache_key):
-        raise ValidationError("Puoi inviare solo una email ogni 5 minuti")
+        if rate_limit_seconds < 60:
+            raise ValidationError(f"Puoi inviare solo una email ogni {rate_limit_seconds} secondi")
+        else:
+            minuti = rate_limit_seconds // 60
+            raise ValidationError(f"Puoi inviare solo una email ogni {minuti} minuti")
     
-    # Imposta il limite per 5 minuti
-    cache.set(cache_key, True, 300)
+    # NOTA: Il limite viene impostato solo DOPO l'invio riuscito nel EmailService
