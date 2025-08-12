@@ -6,7 +6,7 @@ from .base import *
 
 # Debug settings
 DEBUG = True
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0']
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
 
 # Logging per development - più verboso
 LOGGING = {
@@ -60,9 +60,7 @@ LOGGING = {
 
 # Database debug per development
 if DEBUG:
-    DATABASES['default']['OPTIONS'] = {
-        'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-    }
+    DATABASES['default']['OPTIONS'] = {}
 
 # Email backend per testing
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
