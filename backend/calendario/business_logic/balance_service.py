@@ -3,12 +3,13 @@ Servizio per il calcolo dei saldi con cache.
 """
 
 import logging
+import os
 from datetime import date
 from decimal import Decimal
 from django.core.cache import cache
 
 from ..models import Employee
-# Import del BalanceCalculator dal file services.py nella directory parent
+from ..constants import DEFAULT_CACHE_TIMEOUT, STATS_CACHE_TIMEOUT, FERIE_SOGLIA_ALTA
 
 logger = logging.getLogger('calendario')
 
@@ -16,7 +17,8 @@ logger = logging.getLogger('calendario')
 class BalanceService:
     """Servizio per la gestione dei saldi con cache."""
     
-    CACHE_TIMEOUT = 3600  # 1 ora
+    # Timeout cache configurabile via ENV con fallback a costante
+    CACHE_TIMEOUT = int(os.getenv('CACHE_TIMEOUT_DEFAULT', DEFAULT_CACHE_TIMEOUT))
     
     @classmethod
     def get_current_balance(cls, employee, year=None, month=None):
@@ -104,14 +106,16 @@ class BalanceService:
                     
                     # Identifica dipendenti con saldi bassi
                     ferie_saldo = saldi.get('ferie', {}).get('fine', 0)
-                    if ferie_saldo > 100:  # Più di 100 ore di ferie accumulate
+                    soglia_alta = int(os.getenv('FERIE_SOGLIA_ALTA', FERIE_SOGLIA_ALTA))
+                    if ferie_saldo > soglia_alta:  # Soglia configurabile per ferie accumulate
                         stats['dipendenti_saldi_bassi'].append({
                             'nome': emp.user.get_full_name(),
                             'ferie': ferie_saldo
                         })
                 
-                # Salva in cache per 30 minuti
-                cache.set(cache_key, stats, 1800)
+                # Salva in cache (timeout configurabile)
+                stats_timeout = int(os.getenv('CACHE_TIMEOUT_STATS', STATS_CACHE_TIMEOUT))
+                cache.set(cache_key, stats, stats_timeout)
                 
             except Exception as e:
                 logger.error(f"Errore calcolo statistiche team: {e}")

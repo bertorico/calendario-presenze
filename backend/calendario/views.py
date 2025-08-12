@@ -1,61 +1,52 @@
-from django.shortcuts import render
-from django.http import HttpResponse
-from django.db.models import Sum, Q
-from django.views.generic import TemplateView, ListView, CreateView, UpdateView, DeleteView
+# === Standard Library ===
 import calendar
-from calendar import monthrange
-from datetime import date, timedelta, datetime, time
-from django.urls import reverse_lazy, reverse
-from .models import *
-from .forms import *
-from collections import defaultdict
-from django.utils.timezone import now
-from django.contrib.auth.views import LoginView
 import logging
+from calendar import monthrange
+from collections import defaultdict
+from datetime import date, timedelta, datetime, time
+from decimal import Decimal, getcontext
+
+# === Django Core ===
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.models import User
+from django.contrib.auth.views import LoginView
+from django.db.models import Sum, Q, Prefetch
+from django.db import models
+from django.http import HttpResponse, Http404
+from django.shortcuts import render, redirect
+from django.template.loader import render_to_string
+from django.urls import reverse_lazy, reverse
+from django.utils.timezone import now
+from django.views import View
+from django.views.decorators.http import require_POST
+from django.views.generic import TemplateView, ListView, CreateView, UpdateView, DeleteView
+from django.views.generic.edit import FormView
+from django.forms import modelformset_factory
+
+# === Third Party ===
+# Nessuna dipendenza third-party al momento
+
+# === Local App ===
+from .business_logic.balance_service import BalanceService
+from .business_logic.permessi_service import PermessiService
+from .constants import MONTHS_IT, WEEKDAYS_IT, LEAVE_TYPES
+from .exceptions import CalendarioException
+from .forms import CustomLoginForm, PermessiForm, PreciseNumberInput, SaldoOreForm
+from .models import Employee, PermessiRichiesta, SmartWorkingSchedule, SmartWorkingChange, Festivita, SaldoOre
+
+
+
+
+
 
 logger = logging.getLogger('calendario')
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django import forms
-from django.http import Http404
-from django.core.mail import send_mail
-from django.contrib.auth.models import User
-from django.core.mail import EmailMultiAlternatives
-from django.forms import modelformset_factory
-from django.views.generic.edit import FormView
-from django.template.loader import render_to_string
-from django.views import View
-from django.shortcuts import redirect, render
-from decimal import Decimal, getcontext
-from .business_logic.permessi_service import PermessiService  
-from .business_logic.balance_service import BalanceService
-from .exceptions import CalendarioException
-# Importo BalanceCalculator dal file originale services.py (import lazy per evitare circolari)
-BalanceCalculator = None  # Sarà inizializzato nel metodo che lo usa
-from django.forms import HiddenInput
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
 
 
-
-
-
-
-
-# Login Custom
+# === Login Custom ===
 class CustomLoginView(LoginView):
     template_name = 'registration/login.html' 
     authentication_form = CustomLoginForm
-
-
-
-WEEKDAYS = ["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì"]
-
-MONTHS_IT = [
-    "",  # per allineare 1-based index
-    "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
-    "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
-]
 
 
 
@@ -86,9 +77,9 @@ class CalendarView(TemplateView):
 
         # Ottimizzazione query smart working con prefetch
         employees = Employee.objects.select_related('user').prefetch_related(
-            'smartworkingschedule',
-            models.Prefetch(
-                'smartworkingchange_set',
+            'smartworking_schedule',
+            Prefetch(
+                'smartworking_changes',
                 queryset=SmartWorkingChange.objects.filter(date__year=year, date__month=month)
             )
         )
@@ -97,11 +88,11 @@ class CalendarView(TemplateView):
         change_map = {}
         for emp in employees:
             try:
-                schedules[emp.id] = emp.smartworkingschedule
+                schedules[emp.id] = emp.smartworking_schedule
             except SmartWorkingSchedule.DoesNotExist:
                 pass
             
-            for change in emp.smartworkingchange_set.all():
+            for change in emp.smartworking_changes.all():
                 change_map[(emp.id, change.date)] = change.smartworking
 
         smartworking_per_day = defaultdict(list)
@@ -154,7 +145,7 @@ class CalendarView(TemplateView):
             'next_year': next_month.year,
             'next_month': next_month.month,
             'permessi_per_giorno': permessi_per_giorno,
-            'weekdays': WEEKDAYS,
+            'weekdays': WEEKDAYS_IT,
             'today': today,
         })
         return ctx
@@ -229,7 +220,7 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         logger.error(f"Errori non-field: {form.non_field_errors}")
         return super().form_invalid(form)
 
-    # Metodo rimosso - ora si usa EmailService.invia_notifica_permesso() tramite PermessiService
+    # Metodo email spostato in EmailService per riutilizzabilità
 
 
     def get_initial(self):
@@ -278,7 +269,7 @@ class PermessiListaView(LoginRequiredMixin, ListView):
         else:
             ctx["dipendenti"] = Employee.objects.filter(user=self.request.user)
         ctx["mesi"] = range(1, 13)
-        ctx["tipi"] = PermessiRichiesta.PERM_TYPE
+        ctx["tipi"] = LEAVE_TYPES
         ctx["selected"] = self.request.GET
         return ctx
 
@@ -369,8 +360,8 @@ def calcola_presenze_mese(request):
     # Ottimizzazione: prefetch dei saldi per evitare query multiple
     if request.user.is_superuser:
         dipendenti = Employee.objects.select_related("user").prefetch_related(
-            models.Prefetch(
-                'saldoore_set',
+            Prefetch(
+                'saldi',
                 queryset=SaldoOre.objects.filter(
                     data_riferimento__year=anno,
                     data_riferimento__month__lte=mese
@@ -379,8 +370,8 @@ def calcola_presenze_mese(request):
         ).all()
     else:
         dipendenti = Employee.objects.filter(user=request.user).select_related("user").prefetch_related(
-            models.Prefetch(
-                'saldoore_set',
+            Prefetch(
+                'saldi',
                 queryset=SaldoOre.objects.filter(
                     data_riferimento__year=anno,
                     data_riferimento__month__lte=mese
@@ -430,7 +421,7 @@ def calcola_presenze_mese(request):
 
         # 7a) Calcolo dei valori giornalieri
         for giorno in giorni_lavorativi:
-            ore_std = emp.ore_giornaliere()  # metodo del model Employee
+            ore_std = emp.ore_giornaliere  # cached_property del model Employee
             permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
             # ore di permesso (ferie/exfest/rol) e straordinario
@@ -488,7 +479,7 @@ def calcola_presenze_mese(request):
         "mese": mese,
         "anno": anno,
         "mese_nome": MONTHS_IT[mese],
-        "mesi": list(enumerate(MONTHS_IT))[1:],
+        "mesi": [(k, v) for k, v in MONTHS_IT.items()],
     }
     return render(request, "presenze_riepilogo.html", context)
 
@@ -507,7 +498,7 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         mese = int(request.GET.get("mese", 1))
         anno = int(request.GET.get("anno", oggi.year))
         context = {
-            "mesi": range(1, 13),
+            "mesi": [(k, v) for k, v in MONTHS_IT.items()],
             "oggi": date.today(),
             "godute_map": {},
         }
@@ -652,7 +643,7 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
         # Se non valido, torno alla pagina con il formset e i parametri corretti
         context = {
             "formset": formset,
-            "mesi": range(1, 13),
+            "mesi": [(k, v) for k, v in MONTHS_IT.items()],
             "mese_sel": mese,
             "anno_sel": anno,
             "oggi": date.today(),

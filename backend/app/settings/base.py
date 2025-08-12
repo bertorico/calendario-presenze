@@ -134,14 +134,14 @@ SESSION_COOKIE_AGE = 14400  # 4 ore
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_SAVE_EVERY_REQUEST = True
 
-# Caching
+# Caching (configurabile)
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.redis.RedisCache' if os.getenv('REDIS_URL') else 'django.core.cache.backends.locmem.LocMemCache',
         'LOCATION': os.getenv('REDIS_URL', 'calendario_cache'),
-        'TIMEOUT': 3600,  # 1 ora default
+        'TIMEOUT': int(os.getenv('CACHE_TIMEOUT_DEFAULT', '3600')),  # Configurabile via ENV
         'OPTIONS': {
-            'MAX_ENTRIES': 1000,
+            'MAX_ENTRIES': int(os.getenv('CACHE_MAX_ENTRIES', '1000')),
         } if not os.getenv('REDIS_URL') else {}
     }
 }

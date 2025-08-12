@@ -1,13 +1,17 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from datetime import datetime, date, timedelta, time
 from django.core.validators import MinValueValidator, MaxValueValidator
+from django.utils.functional import cached_property
+from datetime import datetime, date, timedelta
 from decimal import Decimal
-from .validators import (
-    validate_orario_lavoro, validate_data_permesso, 
-    validate_percentuale_part_time, validate_ore_positive
+
+from .constants import (
+    LEAVE_TYPES, BALANCE_TYPES, SMART_WORKING_CHOICES, GIORNI_SETTIMANA,
+    PAUSA_PRANZO_INIZIO, PAUSA_PRANZO_FINE, ORARIO_STANDARD,
+    MIN_PART_TIME, MAX_PART_TIME, DEFAULT_PART_TIME, ORIGINE_SALDO_CHOICES
 )
+from .validators import validate_orario_lavoro, validate_data_permesso
 
 
 class Employee(models.Model):
@@ -15,33 +19,45 @@ class Employee(models.Model):
     data_assunzione       = models.DateField(null=True, blank=True)
     note_dipendente       = models.CharField(max_length=50, default="null", blank=True)
     dipendente_cons       = models.BooleanField(default=False)
-    # Nuovo campo part‐time (0–100%)
-    percentuale_part_time   = models.DecimalField(
+    # Campo part-time ottimizzato (0-100%)
+    percentuale_part_time = models.DecimalField(
         max_digits=5,
         decimal_places=2,
-        default=Decimal('100.00'),
+        default=DEFAULT_PART_TIME,
         validators=[
-            MinValueValidator(Decimal('0.01')), 
-            MaxValueValidator(Decimal('100.00')),
-            validate_percentuale_part_time
+            MinValueValidator(MIN_PART_TIME), 
+            MaxValueValidator(MAX_PART_TIME)
         ],
         help_text="Percentuale di contratto (es. 50.00 per 50%)"
     )
 
-    # Orario standard (fisso per tutti per ora)
-    orario_inizio_mattina = models.TimeField(default="08:30")
-    orario_fine_mattina   = models.TimeField(default="13:00")
-    orario_inizio_pom     = models.TimeField(default="13:30")
-    orario_fine_pom       = models.TimeField(default="17:00")
+    # Orari di lavoro standard configurabili
+    orario_inizio_mattina = models.TimeField(default=ORARIO_STANDARD['mattina_inizio'])
+    orario_fine_mattina   = models.TimeField(default=ORARIO_STANDARD['mattina_fine'])
+    orario_inizio_pom     = models.TimeField(default=ORARIO_STANDARD['pomeriggio_inizio'])
+    orario_fine_pom       = models.TimeField(default=ORARIO_STANDARD['pomeriggio_fine'])
 
     def __str__(self):
         return f"{self.user.get_full_name()}"
 
+    @cached_property
     def ore_giornaliere(self):
-        today = date.today()
-        delta_mattina = datetime.combine(today, self.orario_fine_mattina) - datetime.combine(today, self.orario_inizio_mattina)
-        delta_pom     = datetime.combine(today, self.orario_fine_pom) - datetime.combine(today, self.orario_inizio_pom)
-        return (delta_mattina + delta_pom).seconds / 3600
+        """Calcola ore giornaliere teoriche per il dipendente (cached)."""
+        # Usa una data fissa per il calcolo (non cambia mai)
+        reference_date = date(2025, 1, 1)
+        delta_mattina = (
+            datetime.combine(reference_date, self.orario_fine_mattina) - 
+            datetime.combine(reference_date, self.orario_inizio_mattina)
+        )
+        delta_pom = (
+            datetime.combine(reference_date, self.orario_fine_pom) - 
+            datetime.combine(reference_date, self.orario_inizio_pom)
+        )
+        return (delta_mattina + delta_pom).total_seconds() / 3600
+    
+    def ore_giornaliere_effettive(self):
+        """Ore giornaliere considerando part-time."""
+        return self.ore_giornaliere * (self.percentuale_part_time / 100)
     
     class Meta:
         ordering = ['user__first_name', 'user__last_name']
@@ -49,18 +65,12 @@ class Employee(models.Model):
 
 
 class PermessiRichiesta(models.Model):
-    PERM_TYPE = [
-        ('rol', 'ROL'),
-        ('exfest', 'Exfest'),
-        ('ferie',    'Ferie'),
-        ('straordinario', 'Straordinario'),
-    ]
-    employee   = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    employee   = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='permessi')
     date       = models.DateField()
     ora_inizio = models.TimeField()
     ora_fine   = models.TimeField()
     hours      = models.DecimalField(max_digits=5, decimal_places=2, editable=False)
-    leave_type = models.CharField(max_length=13, choices=PERM_TYPE)
+    leave_type = models.CharField(max_length=13, choices=LEAVE_TYPES)
     note       = models.TextField(blank=True)
 
     class Meta:
@@ -78,81 +88,80 @@ class PermessiRichiesta(models.Model):
         if self.date:
             validate_data_permesso(self.date)
     
-    def save(self, *args, **kwargs):
-        # Esegui validazione completa prima del salvataggio
-        self.full_clean()
+    @staticmethod
+    def calcola_ore_effettive(data, ora_inizio, ora_fine):
+        """Calcola ore effettive escludendo la pausa pranzo."""
+        start = datetime.combine(data, ora_inizio)
+        end = datetime.combine(data, ora_fine)
         
-        start = datetime.combine(self.date, self.ora_inizio)
-        end   = datetime.combine(self.date, self.ora_fine)
-
-        # intervallo pausa
-        pausa_inizio = datetime.combine(self.date, time(13, 0))
-        pausa_fine   = datetime.combine(self.date, time(13, 30))
-
-        # durata effettiva
+        # Intervallo pausa pranzo configurabile
+        pausa_inizio = datetime.combine(data, PAUSA_PRANZO_INIZIO)
+        pausa_fine = datetime.combine(data, PAUSA_PRANZO_FINE)
+        
+        # Durata totale
         durata = end - start
-
-        # rimuovi pausa se cade nell'intervallo
+        
+        # Rimuovi pausa se c'è sovrapposizione
         if start < pausa_fine and end > pausa_inizio:
             overlap_inizio = max(start, pausa_inizio)
-            overlap_fine   = min(end, pausa_fine)
+            overlap_fine = min(end, pausa_fine)
             durata -= (overlap_fine - overlap_inizio)
-
-        self.hours = round(durata.total_seconds() / 3600, 2)
+        
+        return round(durata.total_seconds() / 3600, 2)
+    
+    def save(self, *args, **kwargs):
+        # Validazione completa
+        self.full_clean()
+        
+        # Calcolo ore ottimizzato
+        self.hours = self.calcola_ore_effettive(self.date, self.ora_inizio, self.ora_fine)
+        
         super().save(*args, **kwargs)
 
 
 
 
 class SmartWorkingSchedule(models.Model):
-    employee = models.OneToOneField(Employee, on_delete=models.CASCADE)
+    employee = models.OneToOneField(Employee, on_delete=models.CASCADE, related_name='smartworking_schedule')
 
-    MON = "mon"
-    TUE = "tue"
-    WED = "wed"
-    THU = "thu"
-    FRI = "fri"
+    lunedì    = models.CharField(max_length=15, choices=SMART_WORKING_CHOICES, default="none")
+    martedì   = models.CharField(max_length=15, choices=SMART_WORKING_CHOICES, default="none")
+    mercoledì = models.CharField(max_length=15, choices=SMART_WORKING_CHOICES, default="none")
+    giovedì   = models.CharField(max_length=15, choices=SMART_WORKING_CHOICES, default="none")
+    venerdì   = models.CharField(max_length=15, choices=SMART_WORKING_CHOICES, default="none")
 
-    GIORNI = [(MON, "Lunedì"), (TUE, "Martedì"), (WED, "Mercoledì"), (THU, "Giovedì"), (FRI, "Venerdì")]
-    TURNI  = [("none", "Nessuno"), ("mat", "Mattina"), ("pom", "Pomeriggio"), ("full", "Tutto il giorno")]
-
-    lunedì    = models.CharField(max_length=15, choices=TURNI, default="none")
-    martedì   = models.CharField(max_length=15, choices=TURNI, default="none")
-    mercoledì = models.CharField(max_length=15, choices=TURNI, default="none")
-    giovedì   = models.CharField(max_length=15, choices=TURNI, default="none")
-    venerdì   = models.CharField(max_length=15, choices=TURNI, default="none")
-
+    # Mapping ottimizzato per performance
+    _GIORNI_MAP = {
+        0: 'lunedì', 1: 'martedì', 2: 'mercoledì', 3: 'giovedì', 4: 'venerdì'
+    }
+    
     def __str__(self):
         attivi = []
-        for giorno, nome in zip(
-            [self.lunedì, self.martedì, self.mercoledì, self.giovedì, self.venerdì],
-            ["Lun", "Mar", "Mer", "Gio", "Ven"]
-        ):
-            if giorno != "none":
-                attivi.append(f"{nome} ({giorno})")
-        return f"{self.employee} – {', '.join(attivi)}"
+        giorni_nome = ["Lun", "Mar", "Mer", "Gio", "Ven"]
+        giorni_value = [self.lunedì, self.martedì, self.mercoledì, self.giovedì, self.venerdì]
+        
+        for nome, valore in zip(giorni_nome, giorni_value):
+            if valore != "none":
+                attivi.append(f"{nome} ({valore})")
+        
+        return f"{self.employee} – {', '.join(attivi) if attivi else 'Nessun SW'}"
 
     def turno_giorno(self, giorno):
-        idx = giorno.weekday()
-        if idx > 4:
+        """Ottimizzato: usa getattr invece di lista hardcoded."""
+        weekday = giorno.weekday()
+        if weekday > 4:  # Weekend
             return "none"
-        return [
-            self.lunedì,
-            self.martedì,
-            self.mercoledì,
-            self.giovedì,
-            self.venerdì
-        ][idx]
+        
+        campo_giorno = self._GIORNI_MAP[weekday]
+        return getattr(self, campo_giorno, "none")
 
 
 
 
 class SmartWorkingChange(models.Model):
-    TIPO = [("none", "Presente"), ("mat", "Mattina"), ("pom", "Pomeriggio"), ("full", "Tutto il giorno")]
-
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='smartworking_changes')
     date = models.DateField()
-    smartworking = models.CharField(max_length=15, choices=TIPO, default="none")
+    smartworking = models.CharField(max_length=15, choices=SMART_WORKING_CHOICES, default="none")
 
     class Meta:
         unique_together = ('employee', 'date')
@@ -182,31 +191,22 @@ class Festivita(models.Model):
 
 
 class SaldoOre(models.Model):
-    TIPO = [
-        ('rol', 'ROL'),
-        ('exfest', 'Ex Festività'),
-        ('ferie', 'Ferie'),
-    ]
-
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='saldi')
     data_riferimento = models.DateField()
-    tipo = models.CharField(max_length=10, choices=TIPO)
-    ore = models.DecimalField(max_digits=10, decimal_places=7)
-    ore_godute = models.DecimalField(  
-        max_digits=10,
-        decimal_places=7,
+    tipo = models.CharField(max_length=10, choices=BALANCE_TYPES)
+    
+    # Ottimizzato: 2 decimali sono sufficienti per le ore
+    ore = models.DecimalField(max_digits=8, decimal_places=2)
+    ore_godute = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
         default=0,
         verbose_name="Ore godute manuali"
     )
-
-    ORIGINE_CHOICES = [
-        ('manuale', 'Manuale'),
-        ('copiato', 'Copiato da mese precedente'),
-    ]
-
+    
     origine = models.CharField(
         max_length=20,
-        choices=ORIGINE_CHOICES,
+        choices=ORIGINE_SALDO_CHOICES,
         default='manuale'
     )
 

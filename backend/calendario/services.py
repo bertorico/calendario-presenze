@@ -6,7 +6,7 @@ from decimal import Decimal, getcontext
 
 from django.db.models import Sum
 
-from .models import *
+from .models import SaldoOre, PermessiRichiesta
 
 from .utils import calcola_ore_maturate_mese
 

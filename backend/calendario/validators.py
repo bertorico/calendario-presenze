@@ -1,6 +1,12 @@
 from django.core.exceptions import ValidationError
-from datetime import datetime, date, time
-from decimal import Decimal
+from datetime import datetime, date
+import os
+
+from .constants import (
+    MAX_ORE_GIORNALIERE, MIN_ORE_PERMESSO, 
+    MAX_GIORNI_FUTURO, MAX_GIORNI_PASSATO,
+    DEFAULT_EMAIL_RATE_LIMIT
+)
 
 
 def validate_orario_lavoro(ora_inizio, ora_fine):
@@ -10,40 +16,46 @@ def validate_orario_lavoro(ora_inizio, ora_fine):
     
     # Calcola durata
     durata = datetime.combine(date.today(), ora_fine) - datetime.combine(date.today(), ora_inizio)
-    ore_durata = durata.seconds / 3600
+    ore_durata = durata.total_seconds() / 3600
     
-    if ore_durata > 12:
-        raise ValidationError("La durata non può superare le 12 ore")
+    if ore_durata > MAX_ORE_GIORNALIERE:
+        raise ValidationError(f"La durata non può superare le {MAX_ORE_GIORNALIERE} ore")
     
-    if ore_durata < 0.5:
-        raise ValidationError("La durata minima è di 30 minuti")
+    if ore_durata < MIN_ORE_PERMESSO:
+        raise ValidationError(f"La durata minima è di {MIN_ORE_PERMESSO} ore")
 
 
 def validate_data_permesso(data_permesso):
     """Valida che la data del permesso non sia troppo nel passato o futuro."""
     oggi = date.today()
     
-    # Non più di 1 anno nel passato
-    if (oggi - data_permesso).days > 365:
-        raise ValidationError("Non è possibile inserire permessi più vecchi di un anno")
+    # Controllo passato
+    if (oggi - data_permesso).days > MAX_GIORNI_PASSATO:
+        raise ValidationError(f"Non è possibile inserire permessi più vecchi di {MAX_GIORNI_PASSATO} giorni")
     
-    # Non più di 1 anno nel futuro
-    if (data_permesso - oggi).days > 365:
-        raise ValidationError("Non è possibile inserire permessi più di un anno nel futuro")
-
-
-def validate_percentuale_part_time(value):
-    """Valida la percentuale del part-time."""
-    if value <= 0:
-        raise ValidationError("La percentuale deve essere maggiore di 0")
-    if value > 100:
-        raise ValidationError("La percentuale non può essere maggiore di 100")
+    # Controllo futuro
+    if (data_permesso - oggi).days > MAX_GIORNI_FUTURO:
+        raise ValidationError(f"Non è possibile inserire permessi più di {MAX_GIORNI_FUTURO} giorni nel futuro")
 
 
 def validate_ore_positive(value):
     """Valida che le ore siano positive."""
     if value < 0:
         raise ValidationError("Le ore non possono essere negative")
+
+
+def validate_percentuale_part_time(value):
+    """Valida la percentuale part-time (0.01-100.00)."""
+    from decimal import Decimal
+    
+    # Converte in Decimal per confronto preciso
+    if isinstance(value, (int, float)):
+        value = Decimal(str(value))
+    
+    if value < Decimal('0.01'):
+        raise ValidationError("La percentuale non può essere inferiore a 0.01%")
+    if value > Decimal('100.00'):
+        raise ValidationError("La percentuale non può essere superiore a 100%")
 
 
 def validate_email_rate_limit(user, email_type='permesso'):

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import *
+from .models import Employee, PermessiRichiesta, SmartWorkingSchedule, SmartWorkingChange, Festivita, SaldoOre
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):

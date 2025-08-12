@@ -1,7 +1,7 @@
 from django import forms
 from decimal import Decimal, InvalidOperation
 from django.contrib.auth.forms import AuthenticationForm
-from .models import *
+from .models import PermessiRichiesta, SaldoOre
 
 
 
