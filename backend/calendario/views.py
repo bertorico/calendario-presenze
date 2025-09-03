@@ -436,8 +436,8 @@ def calcola_presenze_mese(request):
             ore_std = emp.ore_giornaliere  # cached_property del model Employee
             permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
-            # ore di permesso (ferie/exfest/rol) e straordinario
-            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol"])
+            # ore di permesso (ferie/exfest/rol/malattia/lutto) e straordinario
+            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto"])
             ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
 
             # ore effettivamente lavorate
@@ -454,7 +454,9 @@ def calcola_presenze_mese(request):
                 label = "".join(
                     "F" if p.leave_type == "ferie" else
                     "RL" if p.leave_type == "rol" else
-                    "PF" if p.leave_type == "exfest" else ""
+                    "PF" if p.leave_type == "exfest" else
+                    "M" if p.leave_type == "malattia" else
+                    "PL" if p.leave_type == "lutto" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
                 righe["P"].append(label)
