@@ -32,8 +32,8 @@ from .business_logic.balance_service import BalanceService
 from .business_logic.permessi_service import PermessiService
 from .constants import MONTHS_IT, WEEKDAYS_IT, LEAVE_TYPES
 from .exceptions import CalendarioException
-from .forms import CustomLoginForm, PermessiForm, PreciseNumberInput, SaldoOreForm
-from .models import Employee, PermessiRichiesta, SmartWorkingSchedule, SmartWorkingChange, Festivita, SaldoOre
+from .forms import *
+from .models import *
 
 
 
@@ -349,8 +349,20 @@ def calcola_presenze_mese(request):
     Gestisce ore lavorate, straordinari, permessi e saldi di ferie, exfest e rol.
     """
     # 1) Estrazione anno e mese dai parametri di query (default = mese e anno correnti)
-    anno = int(request.GET.get("anno", date.today().year))
-    mese = int(request.GET.get("mese", date.today().month))
+    try:
+        anno = int(request.GET.get("anno", date.today().year))
+    except (ValueError, TypeError):
+        anno = date.today().year
+    
+    mese_param = request.GET.get("mese", date.today().month)
+    try:
+        if isinstance(mese_param, str) and mese_param.startswith('('):
+            # Estrae il numero dalla tupla "(5, 'Maggio')" -> 5
+            mese = int(mese_param.split(',')[0].replace('(', '').strip())
+        else:
+            mese = int(mese_param)
+    except (ValueError, AttributeError):
+        mese = date.today().month
 
     # Calcolo data di inizio e fine mese
     start_date = date(anno, mese, 1)
@@ -495,8 +507,21 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
 
     def get(self, request):
         oggi = date.today()
-        mese = int(request.GET.get("mese", 1))
-        anno = int(request.GET.get("anno", oggi.year))
+        mese_param = request.GET.get("mese", 1)
+        # Gestione parametro mese che può essere sia un intero che una tupla serializzata
+        try:
+            if isinstance(mese_param, str) and mese_param.startswith('('):
+                # Estrae il numero dalla tupla "(5, 'Maggio')" -> 5
+                mese = int(mese_param.split(',')[0].replace('(', '').strip())
+            else:
+                mese = int(mese_param)
+        except (ValueError, AttributeError):
+            mese = 1
+        
+        try:
+            anno = int(request.GET.get("anno", oggi.year))
+        except (ValueError, TypeError):
+            anno = oggi.year
         context = {
             "mesi": [(k, v) for k, v in MONTHS_IT.items()],
             "oggi": date.today(),
