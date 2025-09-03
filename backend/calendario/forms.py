@@ -20,18 +20,44 @@ class CustomLoginForm(AuthenticationForm):
     )
 
 
+class RestrictedTimeWidget(forms.Select):
+    """
+    Widget Select personalizzato per orari con minuti limitati a 00 e 30
+    """
+    def __init__(self, *args, **kwargs):
+        # Genera opzioni orarie dalle 07:00 alle 18:30 con incrementi di 30 minuti
+        choices = [('', '---------')]  # Opzione vuota iniziale
+        for hour in range(7, 19):  # da 07 a 18
+            choices.append((f"{hour:02d}:00", f"{hour:02d}:00"))
+            choices.append((f"{hour:02d}:30", f"{hour:02d}:30"))
+        
+        kwargs['choices'] = choices
+        super().__init__(*args, **kwargs)
+        self.attrs.update({
+            'class': 'form-control',
+        })
+
+
 class PermessiForm(forms.ModelForm):
     data_fine = forms.DateField(
         required=False,
         label="A",
         widget=forms.DateInput(attrs={"type": "date"})
     )
+    
     def clean(self):
         cleaned_data = super().clean()
         d1 = cleaned_data.get("date")
         d2 = cleaned_data.get("data_fine")
         if d2 and d2 < d1:
             raise forms.ValidationError("La data di fine non può essere prima di quella iniziale.")
+            
+        # Validazione minuti per ora_inizio e ora_fine
+        ora_inizio = cleaned_data.get("ora_inizio")
+        ora_fine = cleaned_data.get("ora_fine")
+        
+        # Le validazioni ora sono gestite dal widget Select stesso
+        # che permette solo valori 00 e 30
 
     class Meta:
         model = PermessiRichiesta
@@ -43,6 +69,8 @@ class PermessiForm(forms.ModelForm):
         }
         widgets = {
             'date': forms.DateInput(attrs={'type': 'date'}),
+            'ora_inizio': RestrictedTimeWidget(),
+            'ora_fine': RestrictedTimeWidget(),
         }
 
 

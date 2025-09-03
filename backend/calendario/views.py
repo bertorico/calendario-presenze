@@ -231,8 +231,9 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
                 initial['date'] = date.fromisoformat(data_str)
             except ValueError:
                 pass
-        initial['ora_inizio'] = time(8, 30)
-        initial['ora_fine'] = time(17, 0)
+        from .constants import ORARIO_STANDARD
+        initial['ora_inizio'] = ORARIO_STANDARD['mattina_inizio'].strftime('%H:%M')
+        initial['ora_fine'] = ORARIO_STANDARD['pomeriggio_fine'].strftime('%H:%M')
         return initial
 
 

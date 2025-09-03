@@ -306,6 +306,11 @@ h1, h2, h3 {
   border-color: #333;
 }
 
+
+.table-margintop- {
+  margin-top: -40px !important;
+}
+
 .table thead th {
   background-color: #222;
   color: #f0f0f0;
