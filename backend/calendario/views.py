@@ -464,8 +464,8 @@ def calcola_presenze_mese(request):
             else:
                 righe["P"].append("")
 
-            # colonna T: ticket mensa se ore lavorate >= 4.5
-            ticket_ok = 1 if ore_lavorate >= 4.5 else 0
+            # colonna T: ticket mensa se ore lavorate >= 5
+            ticket_ok = 1 if ore_lavorate >= 5 else 0
             righe["T"].append(ticket_ok)
             righe["tot_T"] += ticket_ok
 
