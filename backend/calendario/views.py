@@ -456,7 +456,7 @@ def calcola_presenze_mese(request):
                     "F" if p.leave_type == "ferie" else
                     "RL" if p.leave_type == "rol" else
                     "PF" if p.leave_type == "exfest" else
-                    "M" if p.leave_type == "malattia" else
+                    "MA" if p.leave_type == "malattia" else
                     "PL" if p.leave_type == "lutto" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
