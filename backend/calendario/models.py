@@ -89,32 +89,41 @@ class PermessiRichiesta(models.Model):
             validate_data_permesso(self.date)
     
     @staticmethod
-    def calcola_ore_effettive(data, ora_inizio, ora_fine):
-        """Calcola ore effettive escludendo la pausa pranzo."""
+    def calcola_ore_effettive(data, ora_inizio, ora_fine, employee=None):
+        """Calcola ore effettive escludendo la pausa pranzo personalizzata del dipendente."""
         start = datetime.combine(data, ora_inizio)
         end = datetime.combine(data, ora_fine)
-        
-        # Intervallo pausa pranzo configurabile
-        pausa_inizio = datetime.combine(data, PAUSA_PRANZO_INIZIO)
-        pausa_fine = datetime.combine(data, PAUSA_PRANZO_FINE)
-        
+
+        # Calcola pausa pranzo dinamicamente basata sugli orari del dipendente
+        if employee:
+            # Per il dipendente specifico: pausa = fine mattina -> inizio pomeriggio
+            pausa_inizio_time = employee.orario_fine_mattina
+            pausa_fine_time = employee.orario_inizio_pom
+        else:
+            # Fallback per compatibilità: usa pausa standard
+            pausa_inizio_time = PAUSA_PRANZO_INIZIO
+            pausa_fine_time = PAUSA_PRANZO_FINE
+
+        pausa_inizio = datetime.combine(data, pausa_inizio_time)
+        pausa_fine = datetime.combine(data, pausa_fine_time)
+
         # Durata totale
         durata = end - start
-        
+
         # Rimuovi pausa se c'è sovrapposizione
         if start < pausa_fine and end > pausa_inizio:
             overlap_inizio = max(start, pausa_inizio)
             overlap_fine = min(end, pausa_fine)
             durata -= (overlap_fine - overlap_inizio)
-        
+
         return round(durata.total_seconds() / 3600, 5)
     
     def save(self, *args, **kwargs):
         # Validazione completa
         self.full_clean()
         
-        # Calcolo ore ottimizzato
-        self.hours = self.calcola_ore_effettive(self.date, self.ora_inizio, self.ora_fine)
+        # Calcolo ore ottimizzato con orari personalizzati dipendente
+        self.hours = self.calcola_ore_effettive(self.date, self.ora_inizio, self.ora_fine, self.employee)
         
         super().save(*args, **kwargs)
 
