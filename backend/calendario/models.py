@@ -1,3 +1,4 @@
+import logging
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -89,20 +90,74 @@ class PermessiRichiesta(models.Model):
             validate_data_permesso(self.date)
     
     @staticmethod
+    def _get_pausa_pranzo_orari(employee):
+        """
+        Estrae gli orari di pausa pranzo per un dipendente con validazione robusta.
+
+        Args:
+            employee: Istanza Employee o None
+
+        Returns:
+            tuple: (pausa_inizio_time, pausa_fine_time)
+        """
+        if not employee:
+            return PAUSA_PRANZO_INIZIO, PAUSA_PRANZO_FINE
+
+        orario_fine_mattina = employee.orario_fine_mattina
+        orario_inizio_pom = employee.orario_inizio_pom
+
+        # Validazione integrità dati con logging
+        if not orario_fine_mattina or not orario_inizio_pom:
+            logger = logging.getLogger(__name__)
+            logger.warning(
+                f"Orari pausa mancanti per dipendente {employee.id}: "
+                f"fine_mattina={orario_fine_mattina}, inizio_pom={orario_inizio_pom}. "
+                "Uso pausa standard."
+            )
+            return PAUSA_PRANZO_INIZIO, PAUSA_PRANZO_FINE
+
+        # Validazione logica orari
+        if orario_fine_mattina > orario_inizio_pom:
+            logger = logging.getLogger(__name__)
+            logger.error(
+                f"Orari pausa inconsistenti per dipendente {employee.id}: "
+                f"fine_mattina ({orario_fine_mattina}) > inizio_pom ({orario_inizio_pom}). "
+                "Uso pausa standard."
+            )
+            return PAUSA_PRANZO_INIZIO, PAUSA_PRANZO_FINE
+
+        return orario_fine_mattina, orario_inizio_pom
+
+    @staticmethod
     def calcola_ore_effettive(data, ora_inizio, ora_fine, employee=None):
-        """Calcola ore effettive escludendo la pausa pranzo personalizzata del dipendente."""
+        """
+        Calcola ore effettive escludendo la pausa pranzo personalizzata del dipendente.
+
+        Args:
+            data: Data del permesso (date)
+            ora_inizio: Orario inizio permesso (time)
+            ora_fine: Orario fine permesso (time)
+            employee: Dipendente per orari personalizzati (Employee o None)
+
+        Returns:
+            float: Ore effettive arrotondate a 5 decimali
+
+        Raises:
+            ValueError: Se ora_inizio >= ora_fine
+            TypeError: Se data non è un oggetto date
+        """
+        # Validazione input anticipata
+        if not isinstance(data, date):
+            raise TypeError("Il parametro 'data' deve essere un oggetto date")
+
+        if ora_inizio >= ora_fine:
+            raise ValueError("L'ora di inizio deve essere precedente all'ora di fine")
+
         start = datetime.combine(data, ora_inizio)
         end = datetime.combine(data, ora_fine)
 
-        # Calcola pausa pranzo dinamicamente basata sugli orari del dipendente
-        if employee:
-            # Per il dipendente specifico: pausa = fine mattina -> inizio pomeriggio
-            pausa_inizio_time = employee.orario_fine_mattina
-            pausa_fine_time = employee.orario_inizio_pom
-        else:
-            # Fallback per compatibilità: usa pausa standard
-            pausa_inizio_time = PAUSA_PRANZO_INIZIO
-            pausa_fine_time = PAUSA_PRANZO_FINE
+        # Ottieni orari pausa con validazione robusta
+        pausa_inizio_time, pausa_fine_time = PermessiRichiesta._get_pausa_pranzo_orari(employee)
 
         pausa_inizio = datetime.combine(data, pausa_inizio_time)
         pausa_fine = datetime.combine(data, pausa_fine_time)
@@ -110,7 +165,7 @@ class PermessiRichiesta(models.Model):
         # Durata totale
         durata = end - start
 
-        # Rimuovi pausa se c'è sovrapposizione
+        # Rimuovi pausa se c'è sovrapposizione temporale
         if start < pausa_fine and end > pausa_inizio:
             overlap_inizio = max(start, pausa_inizio)
             overlap_fine = min(end, pausa_fine)
