@@ -69,7 +69,7 @@ class PermessiRichiesta(models.Model):
     date       = models.DateField()
     ora_inizio = models.TimeField()
     ora_fine   = models.TimeField()
-    hours      = models.DecimalField(max_digits=5, decimal_places=2, editable=False)
+    hours      = models.DecimalField(max_digits=8, decimal_places=5, editable=False)
     leave_type = models.CharField(max_length=13, choices=LEAVE_TYPES)
     note       = models.TextField(blank=True)
 
@@ -107,7 +107,7 @@ class PermessiRichiesta(models.Model):
             overlap_fine = min(end, pausa_fine)
             durata -= (overlap_fine - overlap_inizio)
         
-        return round(durata.total_seconds() / 3600, 2)
+        return round(durata.total_seconds() / 3600, 5)
     
     def save(self, *args, **kwargs):
         # Validazione completa
@@ -196,10 +196,10 @@ class SaldoOre(models.Model):
     tipo = models.CharField(max_length=10, choices=BALANCE_TYPES)
     
     # Ottimizzato: 2 decimali sono sufficienti per le ore
-    ore = models.DecimalField(max_digits=8, decimal_places=2)
+    ore = models.DecimalField(max_digits=10, decimal_places=5)
     ore_godute = models.DecimalField(
-        max_digits=8,
-        decimal_places=2,
+        max_digits=10,
+        decimal_places=5,
         default=0,
         verbose_name="Ore godute manuali"
     )
