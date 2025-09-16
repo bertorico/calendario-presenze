@@ -35,7 +35,9 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'permessi_lista' %}">Permessi</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'presenze_riepilogo' %}">Presenze</a></li>
-        <!--<li class="nav-item"><a class="nav-link" href="{% url 'saldo_iniziale' %}">Saldo Ore</a></li>-->
+        {% if user.is_superuser %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'saldo_iniziale' %}">Saldo</a></li>
+        {% endif %}
       </ul>
       <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}">Logout</a></li>

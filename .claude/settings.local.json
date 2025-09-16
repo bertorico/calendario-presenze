@@ -21,7 +21,8 @@
       "Bash(cp:*)",
       "Bash(timeout 30s docker compose exec web env)",
       "Bash(find:*)",
-      "Read(/opt/screenshoot/**)"
+      "Read(/opt/screenshoot/**)",
+      "Read(//opt/screenshoot/**)"
     ],
     "deny": []
   }

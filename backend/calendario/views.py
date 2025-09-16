@@ -536,9 +536,14 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             anno = int(anno)
             data_rif = date(anno, mese, 1)
 
-            # 1) raccolta dipendenti
+            # 1) raccolta dipendenti con filtro
             if request.user.is_superuser:
-                dipendenti = Employee.objects.all()
+                # Admin può vedere tutti o filtrare per dipendente specifico
+                dipendente_id = request.GET.get("dipendente")
+                if dipendente_id and dipendente_id != "tutti":
+                    dipendenti = Employee.objects.filter(id=dipendente_id)
+                else:
+                    dipendenti = Employee.objects.all()
             else:
                 dipendenti = Employee.objects.filter(user=request.user)
 
@@ -616,6 +621,12 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             context["mese_sel"] = mese
             context["anno_sel"] = anno
 
+            # Per admin: aggiungi lista dipendenti per filtro
+            if request.user.is_superuser:
+                all_dipendenti = Employee.objects.select_related('user').order_by('user__last_name')
+                context["all_dipendenti"] = all_dipendenti
+                context["dipendente_selezionato"] = request.GET.get("dipendente", "tutti")
+
         return render(request, self.template_name, context)
 
     def post(self, request):
@@ -631,9 +642,13 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
 
         data_rif = date(anno, mese, 1)
 
-        # 2) Dipendenti
+        # 2) Dipendenti (stessa logica del GET)
         if request.user.is_superuser:
-            dipendenti = Employee.objects.all()
+            dipendente_id = request.GET.get("dipendente")
+            if dipendente_id and dipendente_id != "tutti":
+                dipendenti = Employee.objects.filter(id=dipendente_id)
+            else:
+                dipendenti = Employee.objects.all()
         else:
             dipendenti = Employee.objects.filter(user=request.user)
 

@@ -9,19 +9,36 @@
   <div class="div-intestazione">
     <h2>Saldi di Inizio Mese</h2>
 
-    <!-- filtro mese/anno: ora usa mese_sel e anno_sel -->
-    <form method="get" class="mb-3 d-flex gap-2 align-items-end" id="filter-form">
-      <div>
-        <label for="mese">Mese:</label>
-        <select name="mese" id="mese" class="form-select">
-          {% for i in mesi %}
-            <option value="{{ i }}" {% if i == mese_sel %}selected{% endif %}>{{ i }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label for="anno">Anno:</label>
-        <input type="number" name="anno" id="anno" class="form-control" value="{{ anno_sel }}">
+    <!-- filtro mese/anno/dipendente -->
+    <form method="get" class="mb-3" id="filter-form">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label for="mese" class="form-label">Mese:</label>
+          <select name="mese" id="mese" class="form-select">
+            {% for numero, nome in mesi %}
+              <option value="{{ numero }}" {% if numero == mese_sel %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="anno" class="form-label">Anno:</label>
+          <input type="number" name="anno" id="anno" class="form-control" value="{{ anno_sel }}">
+        </div>
+        {% if user.is_superuser and all_dipendenti %}
+        <div class="col-md-6">
+          <label for="dipendente" class="form-label">Dipendente:</label>
+          <select name="dipendente" id="dipendente" class="form-select">
+            <option value="tutti" {% if dipendente_selezionato == "tutti" %}selected{% endif %}>
+              Tutti i dipendenti
+            </option>
+            {% for dip in all_dipendenti %}
+              <option value="{{ dip.id }}" {% if dipendente_selezionato == dip.id|stringformat:"s" %}selected{% endif %}>
+                {{ dip.user.get_full_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
       </div>
     </form>
   </div>
@@ -31,9 +48,12 @@
     {% csrf_token %}
     {{ formset.management_form }}
 
-    {# Manteniamo mese e anno anche al submit #}
+    {# Manteniamo mese, anno e dipendente anche al submit #}
     <input type="hidden" name="mese" value="{{ mese_sel }}">
     <input type="hidden" name="anno" value="{{ anno_sel }}">
+    {% if dipendente_selezionato %}
+    <input type="hidden" name="dipendente" value="{{ dipendente_selezionato }}">
+    {% endif %}
 
     <table class="table table-dark table-hover table-bordered table-sm align-middle text-center">
       <thead class="table-light">
@@ -105,9 +125,13 @@
     const form = document.getElementById("filter-form");
     const meseSelect = form.querySelector("select[name='mese']");
     const annoInput = form.querySelector("input[name='anno']");
+    const dipendenteSelect = form.querySelector("select[name='dipendente']");
 
     meseSelect.addEventListener("change", () => form.submit());
     annoInput.addEventListener("change", () => form.submit());
+    if (dipendenteSelect) {
+      dipendenteSelect.addEventListener("change", () => form.submit());
+    }
   });
 </script>
 
