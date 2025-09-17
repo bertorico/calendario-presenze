@@ -11,6 +11,7 @@ urlpatterns = [
     path('permessi/<int:pk>/edit/',   views.PermessoUpdateView.as_view(),   name='permesso_modifica'),
     path('permessi/<int:pk>/delete/', views.PermessoDeleteView.as_view(),  name='permesso_elimina'),
     path("presenze/", views.calcola_presenze_mese, name="presenze_riepilogo"),
+    path("presenze/salva-nota/", views.salva_nota_riepilogo, name="salva_nota_riepilogo"),
     path('saldo/', views.SaldoInizialeView.as_view(), name='saldo_iniziale'),
     path('permessi/elimina-multipli/', views.elimina_permessi_multipli, name='permessi_elimina_multipli'),
 

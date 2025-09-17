@@ -487,7 +487,14 @@ def calcola_presenze_mese(request):
 
         riepilogo.append(righe)
     
-    # 8) Passaggio al template
+    # 8) Recupero la nota del riepilogo per il mese corrente
+    try:
+        nota_riepilogo = NoteRiepilogoMensile.objects.get(anno=anno, mese=mese)
+        nota_esistente = nota_riepilogo.nota
+    except NoteRiepilogoMensile.DoesNotExist:
+        nota_esistente = ""
+
+    # 9) Passaggio al template
     context = {
         "riepilogo": riepilogo,
         "giorni": giorni_lavorativi,
@@ -495,6 +502,7 @@ def calcola_presenze_mese(request):
         "anno": anno,
         "mese_nome": MONTHS_IT[mese],
         "mesi": [(k, v) for k, v in MONTHS_IT.items()],
+        "nota_riepilogo": nota_esistente,
     }
     return render(request, "presenze_riepilogo.html", context)
 
@@ -692,3 +700,50 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
             "oggi": date.today(),
         }
         return render(request, self.template_name, context)
+
+
+@login_required
+@require_POST
+def salva_nota_riepilogo(request):
+    """
+    Salva la nota del riepilogo mensile tramite AJAX.
+    Accessibile solo ai superuser.
+    """
+    from django.http import JsonResponse
+
+    # Verifica autorizzazione
+    if not request.user.is_superuser:
+        return JsonResponse({'error': 'Non autorizzato'}, status=403)
+
+    try:
+        anno = int(request.POST.get('anno'))
+        mese = int(request.POST.get('mese'))
+        nota = request.POST.get('nota', '').strip()
+
+        # Validazione parametri
+        if not (1 <= mese <= 12):
+            return JsonResponse({'error': 'Mese non valido'}, status=400)
+        if not (2020 <= anno <= 2050):
+            return JsonResponse({'error': 'Anno non valido'}, status=400)
+
+        # Salva o aggiorna la nota
+        nota_obj, created = NoteRiepilogoMensile.objects.update_or_create(
+            anno=anno,
+            mese=mese,
+            defaults={
+                'nota': nota,
+                'utente_modifica': request.user
+            }
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Nota salvata con successo',
+            'nota': nota_obj.nota
+        })
+
+    except (ValueError, TypeError) as e:
+        return JsonResponse({'error': f'Parametri non validi: {str(e)}'}, status=400)
+    except Exception as e:
+        logger.error(f"Errore nel salvataggio nota riepilogo: {str(e)}")
+        return JsonResponse({'error': 'Errore interno del server'}, status=500)

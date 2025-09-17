@@ -258,7 +258,7 @@ class SaldoOre(models.Model):
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='saldi')
     data_riferimento = models.DateField()
     tipo = models.CharField(max_length=10, choices=BALANCE_TYPES)
-    
+
     # Ottimizzato: 2 decimali sono sufficienti per le ore
     ore = models.DecimalField(max_digits=10, decimal_places=5)
     ore_godute = models.DecimalField(
@@ -267,7 +267,7 @@ class SaldoOre(models.Model):
         default=0,
         verbose_name="Ore godute manuali"
     )
-    
+
     origine = models.CharField(
         max_length=20,
         choices=ORIGINE_SALDO_CHOICES,
@@ -281,3 +281,42 @@ class SaldoOre(models.Model):
 
     def __str__(self):
         return f"{self.employee} – {self.get_tipo_display()} al {self.data_riferimento}: {self.ore}h"
+
+
+class NoteRiepilogoMensile(models.Model):
+    """
+    Modello per salvare le note del riepilogo presenze per ogni mese.
+    Una nota per mese/anno, accessibile solo ai superuser.
+    """
+    anno = models.IntegerField(
+        validators=[MinValueValidator(2020), MaxValueValidator(2050)],
+        help_text="Anno di riferimento"
+    )
+    mese = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+        help_text="Mese di riferimento (1-12)"
+    )
+    nota = models.TextField(
+        blank=True,
+        max_length=1000,
+        help_text="Nota del riepilogo mensile"
+    )
+    data_creazione = models.DateTimeField(auto_now_add=True)
+    data_modifica = models.DateTimeField(auto_now=True)
+    utente_modifica = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text="Ultimo utente che ha modificato la nota"
+    )
+
+    class Meta:
+        unique_together = ('anno', 'mese')
+        ordering = ['-anno', '-mese']
+        verbose_name = "Nota Riepilogo Mensile"
+        verbose_name_plural = "Note Riepilogo Mensile"
+
+    def __str__(self):
+        mese_nome = MONTHS_IT.get(self.mese, f"Mese {self.mese}")
+        return f"Nota {mese_nome} {self.anno}"
