@@ -120,7 +120,10 @@
     display: inline !important;
   }
   
-
+  #input-note-presenze {
+    background-color: white !important;
+    color: black !important;
+  }
 
   /* Note presenze */
   input {
