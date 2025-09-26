@@ -13,6 +13,7 @@ LEAVE_TYPES = [
     ('ferie', 'Ferie'),
     ('malattia', 'Malattia'),
     ('lutto', 'Permesso Lutto'),
+    ('104', '104'),
     ('straordinario', 'Straordinario'),
 ]
 

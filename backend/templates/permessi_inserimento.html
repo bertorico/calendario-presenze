@@ -162,7 +162,7 @@
     const fineField = document.getElementById("id_ora_fine");
 
     function aggiornaOrario() {
-      if (tipoField.value === "ferie") {
+      if (tipoField.value === "ferie" || tipoField.value === "104") {
         inizioField.value = "08:30";
         fineField.value = "17:00";
       }
