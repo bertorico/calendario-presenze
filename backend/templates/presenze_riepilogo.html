@@ -216,7 +216,7 @@
         <label id="label-note-presenze"><h5>Note:</h5></label>
         <textarea id="input-note-presenze" rows="3" placeholder="Inserisci note per il riepilogo mensile..." {% if not user.is_superuser %}readonly{% endif %}>{{ nota_riepilogo }}</textarea>
         {% if user.is_superuser %}
-        <small class="text-muted d-block mt-1">Le note vengono salvate automaticamente.</small>
+        <small class="text-muted d-block mt-1 bianco">Le note vengono salvate automaticamente.</small>
         {% endif %}
     </div>    
 
@@ -282,6 +282,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <!-- Script salvataggio note -->
 {% if user.is_superuser %}
+{% csrf_token %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   const noteInput = document.getElementById("input-note-presenze");
@@ -304,11 +305,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const annoValue = "{{ anno }}";
     const meseValue = "{{ mese }}";
 
+    // Ottieni il CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
     fetch("{% url 'salva_nota_riepilogo' %}", {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value || "{{ csrf_token }}"
+        "X-CSRFToken": csrfToken
       },
       body: `nota=${encodeURIComponent(nota)}&anno=${annoValue}&mese=${meseValue}`
     })
