@@ -1270,13 +1270,13 @@ def simulazione_permessi_pdf(request):
                     font-size: 8px;
                 }
                 th {
-                    background-color: #343a40;
+                    background-color: #c1c4c7;
                     color: white;
                     font-weight: bold;
                     padding: 4px;
                 }
                 h2 {
-                    background-color: #343a40;
+                    background-color: #c1c4c7;
                     color: white;
                     padding: 6px 10px;
                     margin: 0;

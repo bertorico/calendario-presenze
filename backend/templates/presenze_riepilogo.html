@@ -148,26 +148,42 @@
 
     <!-- SIMULAZIONE PERMESSI -->
     {% if user.is_superuser %}
-    <div class="card mb-4 mt-5" style="background-color: #1f1f1f; border: 1px solid #5a2f74;">
-        <div class="card-header" style="background-color: #2a2a2a; border-bottom: 1px solid #5a2f74;">
-            <h5 class="mb-0 bianco">
-                <i class="bi bi-file-earmark-pdf"></i> Simulazione Permessi - Generazione PDF
-            </h5>
+    <div class="card mb-4 mt-5" style="background-color: #1f1f1f; border: 1px solid #5a2f74; overflow: hidden; box-shadow: 0 4px 6px rgba(164, 38, 212, 0.1);">
+        <div class="card-header" style="background: linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%); border-bottom: 1px solid #5a2f74; cursor: pointer; transition: all 0.3s ease; user-select: none;" id="simulazione-header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h5 class="mb-0 bianco" style="display: flex; align-items: center; gap: 10px;">
+                    <i class="bi bi-file-earmark-pdf" style="font-size: 1.3rem; color: #a426d4;"></i>
+                    <span style="font-weight: 600;">Simulazione Permessi - Generazione PDF</span>
+                </h5>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <span class="badge" style="display: none; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 6px 12px; font-size: 0.85rem; box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);">
+                        Range: fino a 24 mesi
+                    </span>
+                    <i class="bi bi-chevron-down bianco" id="simulazione-toggle-icon" style="font-size: 1.5rem; transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);"></i>
+                </div>
+            </div>
         </div>
-        <div class="card-body">
-            <p class="text-muted" style="font-size: 14px;">
-                Genera un PDF con la simulazione dei saldi ore su più mesi, aggiungendo ore simulate ai permessi goduti.
-            </p>
+        <div class="card-body" id="simulazione-body" style="max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), padding 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease; padding-top: 0; padding-bottom: 0; opacity: 0;">
+            <div style="padding: 20px 0;">
+                <div style="background: linear-gradient(135deg, rgba(164, 38, 212, 0.1) 0%, rgba(90, 47, 116, 0.1) 100%); border-left: 3px solid #a426d4; padding: 12px 15px; margin-bottom: 20px; border-radius: 4px;">
+                    <p class="text-muted mb-0" style="font-size: 14px; display: flex; align-items: center; gap: 8px;">
+                        <i class="bi bi-info-circle" style="color: #a426d4; font-size: 1.1rem;"></i>
+                        <span style="color: #b8d4e8;">Genera un PDF con la simulazione dei saldi ore su più mesi, aggiungendo ore simulate ai permessi goduti.</span>
+                    </p>
+                </div>
 
-            <form method="POST" action="{% url 'simulazione_permessi_pdf' %}" id="form-simulazione" class="needs-validation" novalidate>
+                <form method="POST" action="{% url 'simulazione_permessi_pdf' %}" id="form-simulazione" class="needs-validation" novalidate>
                 {% csrf_token %}
 
                 <div class="row g-3">
                     <!-- Range Date -->
                     <div class="col-md-6">
-                        <div class="card" style="background-color: #2a2a2a; border: 1px solid #444;">
+                        <div class="card" style="background: linear-gradient(135deg, #2a2a2a 0%, #252525 100%); border: 1px solid #5a2f74; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.2s ease, box-shadow 0.2s ease;">
                             <div class="card-body">
-                                <h6 class="card-title bianco mb-3">Range Mesi</h6>
+                                <h6 class="card-title bianco mb-3" style="display: flex; align-items: center; gap: 8px; font-weight: 600;">
+                                    <i class="bi bi-calendar-range" style="color: #a426d4; font-size: 1.1rem;"></i>
+                                    Range Mesi
+                                </h6>
 
                                 <div class="row mb-3">
                                     <div class="col-md-6">
@@ -204,9 +220,12 @@
 
                     <!-- Ore Simulate -->
                     <div class="col-md-6">
-                        <div class="card" style="background-color: #2a2a2a; border: 1px solid #444;">
+                        <div class="card" style="background: linear-gradient(135deg, #2a2a2a 0%, #252525 100%); border: 1px solid #5a2f74; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: transform 0.2s ease, box-shadow 0.2s ease;">
                             <div class="card-body">
-                                <h6 class="card-title bianco mb-3">Ore Simulate da Aggiungere</h6>
+                                <h6 class="card-title bianco mb-3" style="display: flex; align-items: center; gap: 8px; font-weight: 600;">
+                                    <i class="bi bi-clock-history" style="color: #a426d4; font-size: 1.1rem;"></i>
+                                    Ore Simulate da Aggiungere
+                                </h6>
 
                                 <div class="mb-3">
                                     <label for="id_ore_rol_simulate" class="form-label bianco">
@@ -235,18 +254,102 @@
 
                 <div class="row mt-4">
                     <div class="col-12 text-end">
-                        <button type="submit" class="btn btn-danger btn-lg" style="background-color: #a426d4; border-color: #a426d4;">
-                            <i class="bi bi-file-earmark-pdf"></i> Genera PDF Simulazione
+                        <button type="submit" class="btn btn-lg" style="background: linear-gradient(135deg, #a426d4 0%, #8e1fb8 100%); border: none; color: white; padding: 12px 30px; font-weight: 600; box-shadow: 0 4px 12px rgba(164, 38, 212, 0.4); transition: all 0.3s ease; position: relative; overflow: hidden;">
+                            <span style="position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; justify-content: center;">
+                                <i class="bi bi-file-earmark-pdf" style="font-size: 1.2rem;"></i>
+                                Genera PDF Simulazione
+                            </span>
                         </button>
                     </div>
                 </div>
 
-                <div class="alert alert-info mt-3" role="alert" style="background-color: #1a3a52; border-color: #2a5a7a; color: #b8d4e8;">
-                    <strong>ℹ️ Nota:</strong> Le ore simulate verranno aggiunte alle ore godute reali per ogni dipendente in ogni mese selezionato. Il PDF conterrà una pagina per ogni mese del range specificato.
+                <div style="background: linear-gradient(135deg, rgba(26, 58, 82, 0.3) 0%, rgba(42, 90, 122, 0.3) 100%); border-left: 3px solid #5a9fca; padding: 12px 15px; margin-top: 20px; border-radius: 4px;">
+                    <p class="mb-0" style="font-size: 13px; color: #b8d4e8; display: flex; align-items: flex-start; gap: 10px;">
+                        <i class="bi bi-lightbulb" style="color: #5a9fca; font-size: 1.1rem; margin-top: 2px;"></i>
+                        <span><strong>Nota:</strong> Le ore simulate verranno aggiunte alle ore godute reali per ogni dipendente in ogni mese selezionato. Il PDF conterrà una tabella per ogni mese del range specificato, ottimizzate per la stampa.</span>
+                    </p>
                 </div>
             </form>
+            </div>
         </div>
     </div>
+
+    <!-- Script Animazione Espansione -->
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const header = document.getElementById("simulazione-header");
+        const body = document.getElementById("simulazione-body");
+        const icon = document.getElementById("simulazione-toggle-icon");
+        let isExpanded = false;
+
+        // Funzione per espandere/comprimere
+        function toggleSimulazione() {
+            if (!isExpanded) {
+                // Espandi
+                body.style.maxHeight = body.scrollHeight + "px";
+                body.style.paddingTop = "20px";
+                body.style.paddingBottom = "20px";
+                body.style.opacity = "1";
+                icon.style.transform = "rotate(180deg)";
+                header.style.background = "linear-gradient(135deg, #2a2a2a 0%, #3a2a4a 100%)";
+                isExpanded = true;
+            } else {
+                // Comprimi
+                body.style.maxHeight = "0";
+                body.style.paddingTop = "0";
+                body.style.paddingBottom = "0";
+                body.style.opacity = "0";
+                icon.style.transform = "rotate(0deg)";
+                header.style.background = "linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%)";
+                isExpanded = false;
+            }
+        }
+
+        // Event listener per click sull'header
+        header.addEventListener("click", toggleSimulazione);
+
+        // Effetto hover sull'header
+        header.addEventListener("mouseenter", function() {
+            if (!isExpanded) {
+                header.style.background = "linear-gradient(135deg, #2f2f2f 0%, #252525 100%)";
+            }
+        });
+
+        header.addEventListener("mouseleave", function() {
+            if (!isExpanded) {
+                header.style.background = "linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%)";
+            }
+        });
+
+        // Effetto hover sul pulsante
+        const btnSubmit = document.querySelector("#form-simulazione button[type='submit']");
+        if (btnSubmit) {
+            btnSubmit.addEventListener("mouseenter", function() {
+                this.style.transform = "translateY(-2px)";
+                this.style.boxShadow = "0 6px 16px rgba(164, 38, 212, 0.5)";
+            });
+
+            btnSubmit.addEventListener("mouseleave", function() {
+                this.style.transform = "translateY(0)";
+                this.style.boxShadow = "0 4px 12px rgba(164, 38, 212, 0.4)";
+            });
+        }
+
+        // Effetto hover sulle card interne
+        const innerCards = document.querySelectorAll("#form-simulazione .card");
+        innerCards.forEach(card => {
+            card.addEventListener("mouseenter", function() {
+                this.style.transform = "translateY(-3px)";
+                this.style.boxShadow = "0 4px 12px rgba(164, 38, 212, 0.25)";
+            });
+
+            card.addEventListener("mouseleave", function() {
+                this.style.transform = "translateY(0)";
+                this.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+            });
+        });
+    });
+    </script>
     {% endif %}
 
     <!-- TABELLA SALDI ORE -->
