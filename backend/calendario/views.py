@@ -882,3 +882,155 @@ def riporta_saldi_dicembre_gennaio(request):
         messages.error(request, f'Errore durante il riporto saldi: {str(e)}')
         logger.error(f"Errore generale riporto saldi: {str(e)}", exc_info=True)
         return redirect('presenze_riepilogo')
+
+
+##  GESTIONE FESTIVITA
+
+class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
+    """
+    View principale per gestione festività.
+    Mostra lista festività + form inserimento con range date.
+    """
+    template_name = 'festivita_gestione.html'
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+    def get(self, request):
+        # Ottieni anno dal parametro GET o usa anno corrente
+        anno = int(request.GET.get('anno', date.today().year))
+
+        # Form per inserimento
+        form = FestivitaRangeForm()
+
+        # Lista festività esistenti filtrate per anno
+        festivita_list = Festivita.objects.filter(
+            models.Q(data__year=anno) | models.Q(ricorrente=True)
+        ).order_by('data')
+
+        # Raggruppa per tipo
+        festivita_ricorrenti = festivita_list.filter(ricorrente=True)
+        festivita_specifiche = festivita_list.filter(ricorrente=False)
+
+        context = {
+            'form': form,
+            'festivita_ricorrenti': festivita_ricorrenti,
+            'festivita_specifiche': festivita_specifiche,
+            'anno': anno,
+            'is_festivita_page': True,  # Flag per navbar
+        }
+
+        return render(request, self.template_name, context)
+
+    def post(self, request):
+        form = FestivitaRangeForm(request.POST)
+        anno = int(request.POST.get('anno', date.today().year))
+
+        if form.is_valid():
+            try:
+                festivita_create = self._crea_festivita_range(form.cleaned_data)
+
+                # Messaggio successo
+                count = len(festivita_create)
+                if count == 1:
+                    messages.success(
+                        request,
+                        f"✓ Festività '{form.cleaned_data['nome']}' aggiunta con successo!"
+                    )
+                else:
+                    messages.success(
+                        request,
+                        f"✓ Aggiunte {count} festività '{form.cleaned_data['nome']}' "
+                        f"dal {form.cleaned_data['data_inizio'].strftime('%d/%m/%Y')} "
+                        f"al {form.cleaned_data['data_fine'].strftime('%d/%m/%Y')}"
+                    )
+
+                logger.info(
+                    f"Utente {request.user.username} ha creato {count} festività: "
+                    f"{form.cleaned_data['nome']}"
+                )
+
+                return redirect(f"{reverse('festivita_gestione')}?anno={anno}")
+
+            except Exception as e:
+                messages.error(request, f"Errore durante la creazione: {str(e)}")
+                logger.error(f"Errore creazione festività: {e}", exc_info=True)
+
+        # Se form non valido, ri-mostra con errori
+        festivita_list = Festivita.objects.filter(
+            models.Q(data__year=anno) | models.Q(ricorrente=True)
+        ).order_by('data')
+
+        context = {
+            'form': form,
+            'festivita_ricorrenti': festivita_list.filter(ricorrente=True),
+            'festivita_specifiche': festivita_list.filter(ricorrente=False),
+            'anno': anno,
+            'is_festivita_page': True,
+        }
+
+        return render(request, self.template_name, context)
+
+    @staticmethod
+    def _crea_festivita_range(cleaned_data):
+        """
+        Crea festività per range di date.
+        Se data_fine è None, crea solo una festività.
+        """
+        nome = cleaned_data['nome']
+        data_inizio = cleaned_data['data_inizio']
+        data_fine = cleaned_data.get('data_fine')
+        ricorrente = cleaned_data['ricorrente']
+
+        festivita_create = []
+
+        if data_fine and data_fine != data_inizio:
+            # Range multi-giorno
+            delta_giorni = (data_fine - data_inizio).days + 1
+            for i in range(delta_giorni):
+                giorno = data_inizio + timedelta(days=i)
+                festivita = Festivita.objects.create(
+                    nome=nome,
+                    data=giorno,
+                    ricorrente=ricorrente
+                )
+                festivita_create.append(festivita)
+        else:
+            # Singola festività
+            festivita = Festivita.objects.create(
+                nome=nome,
+                data=data_inizio,
+                ricorrente=ricorrente
+            )
+            festivita_create.append(festivita)
+
+        return festivita_create
+
+
+class FestivitaUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+    """View per modificare una festività esistente."""
+    model = Festivita
+    form_class = FestivitaUpdateForm
+    template_name = 'festivita_modifica.html'
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+    def get_success_url(self):
+        messages.success(self.request, "✓ Festività aggiornata con successo!")
+        anno = self.request.GET.get('anno', date.today().year)
+        return f"{reverse('festivita_gestione')}?anno={anno}"
+
+
+class FestivitaDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
+    """View per eliminare una festività."""
+    model = Festivita
+    template_name = 'festivita_conferma_elimina.html'
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+    def get_success_url(self):
+        messages.success(self.request, "✓ Festività eliminata con successo!")
+        anno = self.request.GET.get('anno', date.today().year)
+        return f"{reverse('festivita_gestione')}?anno={anno}"

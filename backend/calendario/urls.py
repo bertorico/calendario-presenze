@@ -15,7 +15,9 @@ urlpatterns = [
     path("presenze/riporta-saldi/", views.riporta_saldi_dicembre_gennaio, name="riporta_saldi_dicembre_gennaio"),
     path('saldo/', views.SaldoInizialeView.as_view(), name='saldo_iniziale'),
     path('permessi/elimina-multipli/', views.elimina_permessi_multipli, name='permessi_elimina_multipli'),
-
-
+    path('festivita/', views.GestioneFestivitaView.as_view(), name='festivita_gestione'),
+    path('festivita/<int:pk>/edit/', views.FestivitaUpdateView.as_view(), name='festivita_modifica'),
+    path('festivita/<int:pk>/delete/', views.FestivitaDeleteView.as_view(), name='festivita_elimina'),
+    
 
 ]

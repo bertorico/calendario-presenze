@@ -1,0 +1,67 @@
+{% extends 'main/base.html' %}
+{% block title %}Elimina Festività{% endblock %}
+
+{% block content %}
+<div class="confirmation-overlay">
+  <div class="confirmation-box">
+    <h1 class="jost-font">Elimina Festività</h1>
+    <p>Sei sicuro di voler eliminare la festività <strong>{{ object.nome }}</strong> del <strong>{{ object.data|date:"d/m/Y" }}</strong>?</p>
+
+    {% if object.ricorrente %}
+    <div class="alert alert-warning" role="alert">
+      ⚠️ Attenzione: questa è una festività ricorrente!
+    </div>
+    {% endif %}
+
+    <form method="post">{% csrf_token %}
+      <div class="display-row-spacearound mt-4">
+        <button type="submit" class="btn btn-danger">Sì, elimina</button>
+        <a href="{% url 'festivita_gestione' %}" class="btn btn-secondary">Annulla</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .confirmation-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+  }
+
+  .confirmation-box {
+    background-color: rgba(30, 30, 30, 0.95);
+    padding: 2.5rem;
+    border-radius: 12px;
+    border: 2px solid #5a2f74;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    color: white;
+    max-width: 550px;
+    text-align: center;
+  }
+
+  .confirmation-box h1 {
+    margin-bottom: 1.5rem;
+    color: #dc3545;
+  }
+
+  .confirmation-box p {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+  }
+
+  .alert-warning {
+    background-color: rgba(255, 193, 7, 0.2);
+    border: 1px solid #ffc107;
+    color: #ffc107;
+    padding: 0.75rem;
+    border-radius: 6px;
+    margin-top: 1rem;
+  }
+</style>
+
+{% endblock %}

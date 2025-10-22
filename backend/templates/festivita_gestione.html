@@ -1,0 +1,189 @@
+{% extends 'main/base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Gestione Festività{% endblock %}
+
+{% block content %}
+<div class="container container-permessi">
+  <!-- INTESTAZIONE -->
+  <div class="div-intestazione">
+    <h2 class="jost-font">Gestione Festività</h2>
+
+    <!-- Filtro anno -->
+    <form method="get" class="mb-3" id="filter-form">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <input type="number" name="anno" id="anno" class="form-control w160" value="{{ anno }}">
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- FORM INSERIMENTO NUOVA FESTIVITÀ -->
+  <div class="card bg-dark text-white mb-4">
+    <div class="card-header">
+      <h5 class="mb-0">➕ Aggiungi Nuova Festività</h5>
+    </div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          <!-- Nome -->
+          <div class="col-md-4">
+            <label for="id_nome" class="form-label">Nome Festività</label>
+            {{ form.nome|add_class:"form-control-compact" }}
+            {% if form.nome.errors %}
+              <div class="text-danger">
+                {% for error in form.nome.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Data Inizio -->
+          <div class="col-md-3">
+            <label for="id_data_inizio" class="form-label">Dal Giorno</label>
+            {{ form.data_inizio|add_class:"form-control-compact" }}
+            {% if form.data_inizio.errors %}
+              <div class="text-danger">
+                {% for error in form.data_inizio.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Data Fine -->
+          <div class="col-md-3">
+            <label for="id_data_fine" class="form-label">Al Giorno (opzionale)</label>
+            {{ form.data_fine|add_class:"form-control-compact" |attr:"placeholder:Lascia vuoto per singola festività" }}
+            {% if form.data_fine.errors %}
+              <div class="text-danger">
+                {% for error in form.data_fine.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Ricorrente -->
+          <div class="col-md-2">
+            <label class="form-label d-block">Ricorrente</label>
+            <div class="form-check form-switch">
+              {{ form.ricorrente|add_class:"form-check-input" |attr:"role:switch" }}
+              <label class="form-check-label" for="id_ricorrente">
+                Si ripete ogni anno
+              </label>
+            </div>
+            {% if form.ricorrente.errors %}
+              <div class="text-danger">
+                {% for error in form.ricorrente.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <button type="submit" class="btn btn-viola">Salva Festività</button>
+          <a href="{% url 'presenze_riepilogo' %}" class="btn btn-dark">Annulla</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TABELLA FESTIVITÀ RICORRENTI -->
+  <h4 class="mt-4 mb-3">Festività Ricorrenti</h4>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Nome</th>
+          <th>Data</th>
+          <th>Azioni</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if festivita_ricorrenti %}
+          {% for festa in festivita_ricorrenti %}
+            <tr>
+              <td class="text-start">{{ festa.nome }}</td>
+              <td>{{ festa.data|date:"d/m/Y" }}</td>
+              <td>
+                <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
+                  ✏️
+                </a>
+                <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
+                  🗑️
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="3" class="text-muted">Nessuna festività ricorrente presente</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TABELLA FESTIVITÀ SPECIFICHE -->
+  <h4 class="mt-5 mb-3">📅 Festività Specifiche ({{ anno }})</h4>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Nome</th>
+          <th>Data</th>
+          <th>Azioni</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if festivita_specifiche %}
+          {% for festa in festivita_specifiche %}
+            <tr>
+              <td class="text-start">{{ festa.nome }}</td>
+              <td>{{ festa.data|date:"d/m/Y" }}</td>
+              <td>
+                <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
+                  ✏️
+                </a>
+                <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
+                  🗑️
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="3" class="text-muted">Nessuna festività specifica per {{ anno }}</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  /* Filtra appena cambio anno */
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("filter-form");
+    const annoInput = form.querySelector("input[name='anno']");
+
+    annoInput.addEventListener("change", () => form.submit());
+  });
+</script>
+
+{% endblock %}

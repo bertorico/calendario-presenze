@@ -123,7 +123,7 @@ nav.navbar, .navbar {
 }
 
 .container-permessi {
-  width: 840px !important;
+  width: 950px !important;
   display: grid;
   margin-left: 210px;
   border: 1px solid #ddd;
@@ -339,7 +339,9 @@ h1, h2, h3 {
   pointer-events: none; /* disabilita clic se vuoi */
 }
 
-
+.w160 {
+  width: 160px !important;
+}
 
 /* Larghezza fissa celle del calendario */
 .calendar-table th,

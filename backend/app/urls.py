@@ -24,7 +24,7 @@ from calendario.forms import CustomLoginForm
 from calendario.health_views import health_check, readiness_check, liveness_check
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('admin/', admin.site.urls, name='admin'),
     path('', include('calendario.urls')),  # o il nome della tua app principale
     path('accounts/login/', auth_views.LoginView.as_view(template_name='registration/login.html', authentication_form=CustomLoginForm), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),

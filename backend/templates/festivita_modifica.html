@@ -1,0 +1,66 @@
+{% extends 'main/base.html' %}
+{% load widget_tweaks %}
+{% block title %}Modifica Festività{% endblock %}
+
+{% block content %}
+  <div class="container-md container-modifica">
+
+    <h1 class="jost-font">Modifica Festività</h1>
+    <form method="post">{% csrf_token %}
+      {{ form.media }}
+
+      <!-- Nome -->
+      <div class="mb-3">
+        <label class="label-permesso">{{ form.nome.label }}</label>
+        {{ form.nome|add_class:"form-control" }}
+        {% if form.nome.errors %}
+          <div class="text-danger mt-1">
+            {% for error in form.nome.errors %}
+              <small>{{ error }}</small>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Data -->
+      <div class="mb-3">
+        <label class="label-permesso">{{ form.data.label }}</label>
+        {{ form.data|add_class:"form-control" }}
+        {% if form.data.errors %}
+          <div class="text-danger mt-1">
+            {% for error in form.data.errors %}
+              <small>{{ error }}</small>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Ricorrente -->
+      <div class="mb-3">
+        <div class="form-check form-switch">
+          {{ form.ricorrente|add_class:"form-check-input" }}
+          <label class="form-check-label" for="id_ricorrente">
+            {{ form.ricorrente.label }}
+          </label>
+        </div>
+        {% if form.ricorrente.errors %}
+          <div class="text-danger mt-1">
+            {% for error in form.ricorrente.errors %}
+              <small>{{ error }}</small>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="display-row-spacearound">
+        {% if user.is_superuser %}
+        <a href="{% url 'festivita_elimina' object.pk %}" class="btn btn-danger">🗑️ Elimina</a>
+        {% endif %}
+
+        <button type="submit" class="btn btn-viola">Salva</button>
+        <a href="{% url 'festivita_gestione' %}" class="btn btn-dark">Annulla</a>
+      </div>
+
+    </form>
+  </div>
+{% endblock %}

@@ -1,7 +1,7 @@
 from django import forms
 from decimal import Decimal, InvalidOperation
 from django.contrib.auth.forms import AuthenticationForm
-from .models import PermessiRichiesta, SaldoOre
+from .models import PermessiRichiesta, SaldoOre, Festivita
 
 
 
@@ -118,3 +118,83 @@ class SaldoOreForm(forms.ModelForm):
     class Meta:
         model = SaldoOre
         fields = ['employee', 'tipo', 'data_riferimento', 'ore', 'ore_godute']
+
+
+class FestivitaRangeForm(forms.ModelForm):
+    """
+    Form per inserire festività con range date.
+    Se data_fine specificata, crea una festività per ogni giorno nel range.
+    """
+    data_inizio = forms.DateField(
+        label="Dal giorno",
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'class': 'form-control-compact'
+        }),
+        help_text="Data di inizio della festività"
+    )
+
+    data_fine = forms.DateField(
+        required=False,
+        label="Al giorno (opzionale)",
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'class': 'form-control-compact'
+        }),
+        help_text="Lascia vuoto per una singola festività"
+    )
+
+    class Meta:
+        model = Festivita
+        fields = ['nome', 'ricorrente']
+        widgets = {
+            'nome': forms.TextInput(attrs={
+                'class': 'form-control-compact',
+                'placeholder': 'es. Natale, Ferragosto, Ferie Agosto...'
+            }),
+            'ricorrente': forms.CheckboxInput(attrs={
+                'class': 'form-check-input'
+            })
+        }
+        labels = {
+            'nome': 'Nome Festività',
+            'ricorrente': 'Ricorrente (si ripete ogni anno)'
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        data_inizio = cleaned_data.get('data_inizio')
+        data_fine = cleaned_data.get('data_fine')
+
+        if data_fine and data_inizio:
+            # Validazione: data_fine deve essere >= data_inizio
+            if data_fine < data_inizio:
+                raise forms.ValidationError(
+                    "La data di fine deve essere successiva o uguale alla data di inizio"
+                )
+
+            # Validazione: max 365 giorni
+            delta = (data_fine - data_inizio).days
+            if delta > 365:
+                raise forms.ValidationError(
+                    "Il range non può superare 365 giorni"
+                )
+
+        return cleaned_data
+
+
+class FestivitaUpdateForm(forms.ModelForm):
+    """Form per modificare una singola festività esistente."""
+    class Meta:
+        model = Festivita
+        fields = ['nome', 'data', 'ricorrente']
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control'}),
+            'data': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'ricorrente': forms.CheckboxInput(attrs={'class': 'form-check-input'})
+        }
+        labels = {
+            'nome': 'Nome',
+            'data': 'Data',
+            'ricorrente': 'Ricorrente'
+        }
