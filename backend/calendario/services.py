@@ -14,122 +14,172 @@ getcontext().prec = 10
 
 
 class BalanceCalculator:
-    # Cache di classe per evitare ricalcoli durante la ricorsione
-    _cache = {}
+    """
+    Calcolatore saldi ore dipendenti con logica semplificata e chiara.
+
+    LOGICA COLONNE:
+    ===============
+    1. ANNO PR (Inizio):
+       - Valore FISSO per tutto l'anno
+       - Proviene dal saldo di gennaio (campo 'ore' in SaldoOre)
+       - Rimane identico da gennaio a dicembre
+
+    2. MATURATE:
+       - Ore cumulative dall'inizio anno: rate_mensile × numero_mese
+       - Gen: 14.42×1, Feb: 14.42×2, Mar: 14.42×3, ..., Dic: 14.42×12
+       - Riparte da zero ogni anno
+
+    3. GODUTE:
+       - Opzione A: Se esiste inserimento manuale → valore_manuale + permessi_dopo
+       - Opzione B: Se NO inserimento manuale → somma_tutti_permessi_anno
+       - Riparte da zero ogni anno
+       - Inserimenti manuali validi solo nell'anno corrente
+
+    4. FINE:
+       - Formula: Anno Pr + Maturate - Godute
+
+    ESEMPIO PRATICO:
+    ================
+    Gennaio: AnnoPr=37.89, Maturate=14.42, Godute=0, Fine=52.31
+    Febbraio: AnnoPr=37.89 (STESSO!), Maturate=28.83, Godute=0, Fine=66.72
+    Marzo: AnnoPr=37.89 (STESSO!), Maturate=43.25, Godute=50(manuale), Fine=31.14
+    """
 
     def __init__(self, employee, year, month):
-        self.emp        = employee
-        self.year       = year
-        self.month      = month
-        self.start_year = date(year, 1, 1)
-        self.start_of_month = date(year, month, 1)           # nuovo!
-        self.end_month  = date(year, month, monthrange(year, month)[1])
+        self.emp = employee
+        self.year = year
+        self.month = month
 
-        # Chiave univoca per il caching
-        self.cache_key = f"{employee.id}_{year}_{month}"
-
-    def get_initial(self, tipo):
+    def get_anno_precedente(self, tipo):
         """
-        Calcola il saldo iniziale del mese corrente.
-        - Per Gennaio: legge dal DB (saldo riportato dall'anno precedente)
-        - Per altri mesi: calcola ricorsivamente il saldo finale del mese precedente
+        Ritorna il saldo di gennaio - VALORE FISSO PER TUTTO L'ANNO.
+        Questo è il saldo riportato dall'anno precedente o inserito manualmente.
         """
-        if self.month == 1:
-            # Gennaio: leggi dal database
-            saldo_gen = SaldoOre.objects.filter(
-                employee=self.emp,
-                tipo=tipo,
-                data_riferimento=date(self.year, 1, 1)
-            ).first()
-            ore = Decimal(saldo_gen.ore) if saldo_gen else Decimal('0')
-        else:
-            # Altri mesi: calcola saldo finale del mese precedente
-            calc_precedente = BalanceCalculator(self.emp, self.year, self.month - 1)
-            risultati_precedente = calc_precedente.calculate()
-            ore = risultati_precedente[tipo]['fine']
+        saldo_gennaio = SaldoOre.objects.filter(
+            employee=self.emp,
+            tipo=tipo,
+            data_riferimento=date(self.year, 1, 1)
+        ).first()
 
-        # Le ore godute non vengono più restituite qui - verranno calcolate
-        # direttamente nel metodo calculate() come permessi cumulativi dell'anno
-        return ore
+        return Decimal(saldo_gennaio.ore) if saldo_gennaio else Decimal('0')
 
-    def get_accrued(self, tipo):
+    def get_maturate(self, tipo):
         """
-        Ore maturate cumulativamente dall'inizio dell'anno corrente fino al mese selezionato.
-        Riparte da zero ogni anno a gennaio.
+        Ore maturate cumulative dall'inizio anno.
+        Formula: rate_mensile × numero_mese_corrente
+
+        Riparte da zero ogni gennaio.
         """
-        rate = Decimal(str(calcola_ore_maturate_mese(self.emp, tipo)))
-        return rate * Decimal(self.month)
+        rate_mensile = Decimal(str(calcola_ore_maturate_mese(self.emp, tipo)))
+        return rate_mensile * Decimal(self.month)
 
-    def calculate(self):
-        # Controlla cache
-        if self.cache_key in BalanceCalculator._cache:
-            return BalanceCalculator._cache[self.cache_key]
+    def get_godute(self, tipo):
+        """
+        Ore godute cumulative nell'anno corrente.
 
-        risultati = {}
-        for tipo in ['rol', 'exfest', 'ferie']:
-            # saldo iniziale
-            init_ore = self.get_initial(tipo)
+        LOGICA PRIORITARIA:
+        1. Cerca ultimo inserimento manuale (ore_godute > 0) fino al mese corrente
+        2. Se trovato: valore_manuale + permessi_successivi_al_mese_inserimento
+        3. Se non trovato: somma_tutti_permessi_dall_inizio_anno
 
-            # maturazioni cumulative dall'inizio anno
-            maturate = self.get_accrued(tipo)
+        IMPORTANTE:
+        - Ogni anno riparte da zero
+        - Inserimenti manuali hanno precedenza sui permessi
+        - Se visualizzi il mese dell'inserimento, vedi solo il valore manuale
+        - Se visualizzi mesi dopo, vedi manuale + permessi accumulati dopo
+        """
+        # Cerca ultimo inserimento manuale nell'anno FINO al mese corrente
+        inserimento_manuale = SaldoOre.objects.filter(
+            employee=self.emp,
+            tipo=tipo,
+            data_riferimento__year=self.year,
+            data_riferimento__month__lte=self.month,
+            ore_godute__gt=0
+        ).order_by('-data_riferimento').first()
 
-            # Calcolo ore godute con supporto inserimenti manuali
-            # 1. Cerca ultimo inserimento manuale nell'anno corrente FINO al mese corrente
-            ultimo_manuale = SaldoOre.objects.filter(
-                employee=self.emp,
-                tipo=tipo,
-                data_riferimento__year=self.year,
-                data_riferimento__month__lte=self.month,  # Solo fino al mese corrente
-                ore_godute__gt=0
-            ).order_by('-data_riferimento').first()
+        if inserimento_manuale:
+            # CASO CON INSERIMENTO MANUALE
+            base_manuale = Decimal(inserimento_manuale.ore_godute)
+            mese_inserimento = inserimento_manuale.data_riferimento.month
 
-            if ultimo_manuale:
-                # C'è un inserimento manuale - usa quello come base
-                base_godute = Decimal(ultimo_manuale.ore_godute)
+            # Se stiamo visualizzando il mese dell'inserimento stesso
+            if self.month == mese_inserimento:
+                return base_manuale
 
-                # Aggiungi i permessi DOPO la data dell'inserimento manuale fino al mese corrente
-                if ultimo_manuale.data_riferimento.month >= self.month:
-                    # Inserimento nel mese corrente o futuro - non aggiungere permessi
-                    permessi_dopo = Decimal('0')
-                else:
-                    # Data di inizio: primo giorno del mese successivo all'inserimento
-                    inizio_accumulo = date(ultimo_manuale.data_riferimento.year,
-                                          ultimo_manuale.data_riferimento.month + 1, 1)
+            # Se stiamo visualizzando un mese DOPO l'inserimento
+            if self.month > mese_inserimento:
+                # Aggiungi permessi dal mese successivo all'inserimento
+                inizio_permessi = date(self.year, mese_inserimento + 1, 1)
 
-                    # Permessi dal mese dopo l'inserimento fino al mese corrente
-                    permessi_dopo = PermessiRichiesta.objects.filter(
-                        employee=self.emp,
-                        leave_type=tipo,
-                        date__gte=inizio_accumulo,
-                        date__month__lte=self.month,
-                        date__year=self.year
-                    ).aggregate(tot=Sum('hours'))['tot'] or Decimal('0')
-
-                tot_godute = base_godute + permessi_dopo
-            else:
-                # Nessun inserimento manuale - conta permessi dall'inizio anno
-                tot_godute = PermessiRichiesta.objects.filter(
+                permessi_dopo = PermessiRichiesta.objects.filter(
                     employee=self.emp,
                     leave_type=tipo,
+                    date__gte=inizio_permessi,
                     date__year=self.year,
                     date__month__lte=self.month
                 ).aggregate(tot=Sum('hours'))['tot'] or Decimal('0')
 
-            # saldo finale
-            fine = init_ore + maturate - tot_godute
+                return base_manuale + permessi_dopo
+
+            # Se stiamo visualizzando un mese PRIMA dell'inserimento
+            # (non dovrebbe succedere con il filtro month__lte, ma per sicurezza)
+            # Conta solo i permessi fino al mese corrente
+            permessi_fino_a_ora = PermessiRichiesta.objects.filter(
+                employee=self.emp,
+                leave_type=tipo,
+                date__year=self.year,
+                date__month__lte=self.month
+            ).aggregate(tot=Sum('hours'))['tot'] or Decimal('0')
+
+            return permessi_fino_a_ora
+
+        else:
+            # CASO SENZA INSERIMENTO MANUALE
+            # Somma tutti i permessi dall'inizio anno fino al mese corrente
+            permessi_totali = PermessiRichiesta.objects.filter(
+                employee=self.emp,
+                leave_type=tipo,
+                date__year=self.year,
+                date__month__lte=self.month
+            ).aggregate(tot=Sum('hours'))['tot'] or Decimal('0')
+
+            return permessi_totali
+
+    def calculate(self):
+        """
+        Calcola i saldi per tutti i tipi (rol, exfest, ferie).
+
+        Ritorna dizionario:
+        {
+            'ferie': {
+                'inizio': Decimal,    # Anno Pr (fisso)
+                'maturate': Decimal,  # Cumulative anno
+                'godute': Decimal,    # Manuale o permessi
+                'fine': Decimal       # inizio + maturate - godute
+            },
+            ...
+        }
+        """
+        risultati = {}
+
+        for tipo in ['rol', 'exfest', 'ferie']:
+            # 1. Anno Precedente (FISSO per tutto l'anno)
+            anno_pr = self.get_anno_precedente(tipo)
+
+            # 2. Maturate (cumulative da gennaio)
+            maturate = self.get_maturate(tipo)
+
+            # 3. Godute (manuale + permessi O solo permessi)
+            godute = self.get_godute(tipo)
+
+            # 4. Saldo Finale
+            fine = anno_pr + maturate - godute
 
             risultati[tipo] = {
-                'inizio':   init_ore,
+                'inizio': anno_pr,
                 'maturate': maturate,
-                'godute':   tot_godute,
-                'fine':     fine,
+                'godute': godute,
+                'fine': fine,
             }
 
-        # Salva in cache
-        BalanceCalculator._cache[self.cache_key] = risultati
         return risultati
-
-    @classmethod
-    def clear_cache(cls):
-        """Pulisce la cache interna dei calcoli"""
-        cls._cache = {}
