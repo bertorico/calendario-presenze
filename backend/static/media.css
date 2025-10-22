@@ -37,6 +37,10 @@
   .btn, form, .d-print-none, .navbar {
     display: none !important;
   }
+  
+  .no-print {
+    display: none !important;
+  }
 
   table {
     width: -webkit-fill-available;
