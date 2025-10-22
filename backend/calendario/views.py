@@ -504,6 +504,7 @@ def calcola_presenze_mese(request):
         "mese_nome": MONTHS_IT[mese],
         "mesi": [(k, v) for k, v in MONTHS_IT.items()],
         "nota_riepilogo": nota_esistente,
+        "is_presenze_page": True,  # Flag per mostrare link riporto saldi in navbar
     }
     return render(request, "presenze_riepilogo.html", context)
 
@@ -748,3 +749,136 @@ def salva_nota_riepilogo(request):
     except Exception as e:
         logger.error(f"Errore nel salvataggio nota riepilogo: {str(e)}")
         return JsonResponse({'error': 'Errore interno del server'}, status=500)
+
+
+@login_required
+@require_POST
+def riporta_saldi_dicembre_gennaio(request):
+    """
+    Copia i saldi finali di Dicembre come saldi iniziali di Gennaio dell'anno successivo.
+    Accessibile solo ai superuser.
+    Sovrascrive eventuali saldi già esistenti per Gennaio.
+    """
+    from django.http import JsonResponse
+    from django.db import transaction
+    from django.contrib import messages
+
+    # Verifica autorizzazione
+    if not request.user.is_superuser:
+        messages.error(request, 'Non autorizzato: solo gli amministratori possono eseguire questa operazione.')
+        return redirect('presenze_riepilogo')
+
+    try:
+        # Leggi parametri dal form
+        anno = int(request.POST.get('anno'))
+        mese = int(request.POST.get('mese'))
+
+        # Validazione anno
+        if not (2020 <= anno <= 2050):
+            messages.error(request, f'Anno non valido: {anno}')
+            return redirect('presenze_riepilogo')
+
+        # Calcola anno successivo
+        anno_successivo = anno + 1
+        data_gennaio = date(anno_successivo, 1, 1)
+
+        logger.info(f"Inizio riporto saldi da Dicembre {anno} a Gennaio {anno_successivo} - Utente: {request.user.username}")
+
+        # Contatori per report
+        dipendenti_processati = 0
+        saldi_creati = 0
+        saldi_aggiornati = 0
+        errori = []
+
+        # Ottieni tutti i dipendenti attivi
+        dipendenti = Employee.objects.select_related('user').all()
+
+        if not dipendenti.exists():
+            messages.warning(request, 'Nessun dipendente trovato nel sistema.')
+            return redirect('presenze_riepilogo')
+
+        # Transazione atomica per garantire consistenza
+        with transaction.atomic():
+            # Per ogni dipendente
+            for emp in dipendenti:
+                try:
+                    # Calcola i saldi finali di Dicembre tramite BalanceService
+                    saldi_dicembre = BalanceService.get_current_balance(emp, anno, 12)
+
+                    # Per ogni tipo di saldo (rol, exfest, ferie)
+                    for tipo in ['rol', 'exfest', 'ferie']:
+                        # Ottieni il saldo finale di Dicembre
+                        saldo_fine_dicembre = saldi_dicembre.get(tipo, {}).get('fine', Decimal('0'))
+
+                        # Crea o aggiorna il record per Gennaio anno successivo
+                        saldo_obj, created = SaldoOre.objects.update_or_create(
+                            employee=emp,
+                            tipo=tipo,
+                            data_riferimento=data_gennaio,
+                            defaults={
+                                'ore': saldo_fine_dicembre,
+                                'ore_godute': Decimal('0'),  # Azzera ore godute manuali
+                                'origine': 'copiato'
+                            }
+                        )
+
+                        if created:
+                            saldi_creati += 1
+                            logger.debug(f"Creato saldo {tipo} per {emp.user.username}: {saldo_fine_dicembre}h")
+                        else:
+                            saldi_aggiornati += 1
+                            logger.debug(f"Aggiornato saldo {tipo} per {emp.user.username}: {saldo_fine_dicembre}h")
+
+                    dipendenti_processati += 1
+
+                except Exception as e:
+                    errore_msg = f"Errore per {emp.user.get_full_name()}: {str(e)}"
+                    errori.append(errore_msg)
+                    logger.error(errore_msg)
+                    continue
+
+        # Invalida cache per anno successivo (per tutti i dipendenti)
+        for emp in dipendenti:
+            try:
+                BalanceService.invalidate_cache(emp, anno_successivo)
+            except Exception as e:
+                logger.warning(f"Errore invalidazione cache per {emp.user.username}: {e}")
+
+        # Messaggio di successo dettagliato
+        if errori:
+            messages.warning(
+                request,
+                f'Riporto saldi completato con alcuni errori:\n'
+                f'✓ {dipendenti_processati}/{dipendenti.count()} dipendenti processati\n'
+                f'✓ {saldi_creati} saldi creati, {saldi_aggiornati} saldi aggiornati\n'
+                f'✗ {len(errori)} errori riscontrati (vedi log)'
+            )
+        else:
+            messages.success(
+                request,
+                f'✓ Riporto saldi completato con successo!\n'
+                f'• {dipendenti_processati} dipendenti processati\n'
+                f'• {saldi_creati} saldi creati, {saldi_aggiornati} saldi aggiornati\n'
+                f'• Saldi di Dicembre {anno} copiati in Gennaio {anno_successivo}'
+            )
+
+        logger.info(
+            f"Riporto saldi completato - "
+            f"Dipendenti: {dipendenti_processati}, "
+            f"Creati: {saldi_creati}, "
+            f"Aggiornati: {saldi_aggiornati}, "
+            f"Errori: {len(errori)}"
+        )
+
+        # Redirect alla pagina presenze di Gennaio anno successivo
+        return redirect(f"{reverse('presenze_riepilogo')}?anno={anno_successivo}&mese=1")
+
+    except (ValueError, TypeError) as e:
+        messages.error(request, f'Parametri non validi: {str(e)}')
+        logger.error(f"Errore parametri riporto saldi: {str(e)}")
+        return redirect('presenze_riepilogo')
+
+    except Exception as e:
+        messages.error(request, f'Errore durante il riporto saldi: {str(e)}')
+        logger.error(f"Errore generale riporto saldi: {str(e)}", exc_info=True)
+        return redirect('presenze_riepilogo')

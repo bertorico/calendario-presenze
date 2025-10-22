@@ -38,6 +38,13 @@
         {% if user.is_superuser %}
         <li class="nav-item"><a class="nav-link" href="{% url 'saldo_iniziale' %}">Saldo</a></li>
         {% endif %}
+        {% if user.is_superuser and is_presenze_page %}
+        <li class="nav-item">
+          <a class="nav-link" href="#" id="link-riporta-saldi">
+            ↪ Riporta Saldi
+          </a>
+        </li>
+        {% endif %}
       </ul>
       <ul class="navbar-nav ms-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}">Logout</a></li>

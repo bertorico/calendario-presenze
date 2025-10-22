@@ -215,7 +215,16 @@
         {% if user.is_superuser %}
         <small class="text-muted d-block mt-1 bianco">Le note vengono salvate automaticamente.</small>
         {% endif %}
-    </div>    
+    </div>
+
+    <!-- Form nascosto per riporto saldi (triggherato dal link navbar) -->
+    {% if user.is_superuser %}
+    <form id="form-riporta-saldi" method="POST" action="{% url 'riporta_saldi_dicembre_gennaio' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="anno" value="{{ anno }}">
+        <input type="hidden" name="mese" value="{{ mese }}">
+    </form>
+    {% endif %}
 
 </div>
 
@@ -365,6 +374,46 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+<!-- Script Riporto Saldi -->
+{% if user.is_superuser %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const linkRiportaSaldi = document.getElementById("link-riporta-saldi");
+  const formRiportaSaldi = document.getElementById("form-riporta-saldi");
+
+  if (linkRiportaSaldi && formRiportaSaldi) {
+    linkRiportaSaldi.addEventListener("click", function(e) {
+      e.preventDefault();  // Previeni navigazione del link
+
+      // Modale di conferma custom (stile coerente con la pagina)
+      const anno = {{ anno }};
+      const annoSuccessivo = anno + 1;
+
+      const conferma = confirm(
+        `⚠️ RIPORTO SALDI DICEMBRE → GENNAIO\n\n` +
+        `Questa operazione:\n` +
+        `• Copierà i saldi FINALI di Dicembre ${anno}\n` +
+        `• Come saldi INIZIALI di Gennaio ${annoSuccessivo}\n` +
+        `• Per TUTTI i dipendenti\n` +
+        `• Per ROL, Ex Festività e Ferie\n\n` +
+        `⚠️ Eventuali saldi già presenti per Gennaio ${annoSuccessivo} verranno SOVRASCRITTI.\n\n` +
+        `Confermi l'operazione?`
+      );
+
+      if (conferma) {
+        // Mostra indicatore di caricamento sul link navbar
+        linkRiportaSaldi.innerHTML = '⏳ Elaborazione...';
+        linkRiportaSaldi.classList.add('disabled');
+        linkRiportaSaldi.style.pointerEvents = 'none';
+
+        // Invia il form
+        formRiportaSaldi.submit();
+      }
+    });
+  }
+});
+</script>
+{% endif %}
 
 
 {% endblock %}
