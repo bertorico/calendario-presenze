@@ -198,3 +198,117 @@ class FestivitaUpdateForm(forms.ModelForm):
             'data': 'Data',
             'ricorrente': 'Ricorrente'
         }
+
+
+class SimulazionePermessiForm(forms.Form):
+    """
+    Form per simulare permessi su più mesi e generare PDF.
+    Permette di inserire ore simulate di ROL, ExFest e Ferie.
+    """
+    # Range mesi
+    mese_inizio = forms.ChoiceField(
+        label="Mese di inizio",
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    anno_inizio = forms.IntegerField(
+        label="Anno di inizio",
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'style': 'height: 42px;'})
+    )
+
+    mese_fine = forms.ChoiceField(
+        label="Mese di fine",
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    anno_fine = forms.IntegerField(
+        label="Anno di fine",
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'style': 'height: 42px;'})
+    )
+
+    # Ore simulate da aggiungere alle ore godute
+    ore_rol_simulate = forms.DecimalField(
+        label="Ore ROL simulate",
+        max_digits=10,
+        decimal_places=2,
+        initial=0,
+        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.5',
+            'min': '0',
+            'placeholder': '0.00'
+        })
+    )
+
+    ore_exfest_simulate = forms.DecimalField(
+        label="Ore Ex Festività simulate",
+        max_digits=10,
+        decimal_places=2,
+        initial=0,
+        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.5',
+            'min': '0',
+            'placeholder': '0.00'
+        })
+    )
+
+    ore_ferie_simulate = forms.DecimalField(
+        label="Ore Ferie simulate",
+        max_digits=10,
+        decimal_places=2,
+        initial=0,
+        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.5',
+            'min': '0',
+            'placeholder': '0.00'
+        })
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .constants import MONTHS_IT
+        from datetime import date
+
+        # Popola scelte mesi
+        mesi_choices = [(str(k), v) for k, v in MONTHS_IT.items()]
+        self.fields['mese_inizio'].choices = mesi_choices
+        self.fields['mese_fine'].choices = mesi_choices
+
+        # Valori default (mese e anno correnti)
+        oggi = date.today()
+        self.fields['mese_inizio'].initial = str(oggi.month)
+        self.fields['anno_inizio'].initial = oggi.year
+        self.fields['mese_fine'].initial = str(oggi.month)
+        self.fields['anno_fine'].initial = oggi.year
+
+    def clean(self):
+        cleaned_data = super().clean()
+        mese_inizio = int(cleaned_data.get('mese_inizio', 1))
+        anno_inizio = cleaned_data.get('anno_inizio')
+        mese_fine = int(cleaned_data.get('mese_fine', 1))
+        anno_fine = cleaned_data.get('anno_fine')
+
+        # Validazione: data fine >= data inizio
+        from datetime import date
+        try:
+            data_inizio = date(anno_inizio, mese_inizio, 1)
+            data_fine = date(anno_fine, mese_fine, 1)
+
+            if data_fine < data_inizio:
+                raise forms.ValidationError(
+                    "Il mese/anno di fine deve essere successivo o uguale a quello di inizio"
+                )
+
+            # Validazione: max 48 mesi (4 anni)
+            delta_mesi = (anno_fine - anno_inizio) * 12 + (mese_fine - mese_inizio)
+            if delta_mesi > 48:
+                raise forms.ValidationError(
+                    "Il range non può superare 48 mesi (4 anni)"
+                )
+        except (ValueError, TypeError) as e:
+            raise forms.ValidationError(f"Date non valide: {e}")
+
+        return cleaned_data

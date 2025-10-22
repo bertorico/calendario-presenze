@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Simulazione Permessi - Saldi Ore</title>
+</head>
+<body>
+    <div style="text-align: center; margin-bottom: 20px;">
+        <h1 style="margin: 0; color: #343a40;">Simulazione Permessi - Saldi Ore</h1>
+        <p style="margin: 5px 0;">Generato il {{ data_generazione }}</p>
+    </div>
+
+    <div class="info-simulazione">
+        <strong>Parametri Simulazione:</strong>
+        <table style="width: 100%; margin: 10px 0; border-collapse: collapse;">
+            <thead>
+                <tr style="background-color: #e9ecef;">
+                    <th style="text-align: left; padding: 8px; border: 1px solid #dee2e6;">Tipo Permesso</th>
+                    <th style="text-align: center; padding: 8px; border: 1px solid #dee2e6;">Ore Simulate</th>
+                    <th style="text-align: center; padding: 8px; border: 1px solid #dee2e6;">Giorni Equivalenti</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="padding: 6px; border: 1px solid #dee2e6;"><strong>ROL</strong></td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ ore_rol_simulate }}</td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ giorni_rol_simulate }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px; border: 1px solid #dee2e6;"><strong>Ex Festività</strong></td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ ore_exfest_simulate }}</td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ giorni_exfest_simulate }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px; border: 1px solid #dee2e6;"><strong>Ferie</strong></td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ ore_ferie_simulate }}</td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ giorni_ferie_simulate }}</td>
+                </tr>
+                <tr style="background-color: #fff3cd; font-weight: bold;">
+                    <td style="padding: 6px; border: 1px solid #dee2e6;"><strong>TOTALE</strong></td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ totale_ore_simulate }}</td>
+                    <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ totale_giorni_simulate }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <p style="margin: 5px 0; font-size: 9px; font-style: italic;">
+            Le ore simulate vengono aggiunte alle ore godute di ogni dipendente per ogni mese elaborato.<br>
+            <strong>Nota:</strong> La conversione in giorni è calcolata considerando 8 ore per giorno lavorativo standard.
+        </p>
+    </div>
+
+    <!-- Legenda globale -->
+    <div style="background-color: #f8f9fa; padding: 10px; border: 1px solid #dee2e6; margin-bottom: 15px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+                <strong style="font-size: 11px;">Legenda Permessi:</strong>
+                <div style="margin-top: 5px; font-size: 9px; display: flex; flex-wrap: wrap; gap: 15px;">
+                    <span><strong>ROL:</strong> RL</span>
+                    <span><strong>Ex Festività:</strong> PF</span>
+                    <span><strong>Ferie:</strong> F</span>
+                    <span><strong>Malattia:</strong> MA</span>
+                    <span><strong>Permesso Lutto:</strong> PL</span>
+                    <span><strong>Permesso 104:</strong> 104</span>
+                </div>
+            </div>
+        </div>
+        <p style="margin: 5px 0 0 0; font-size: 8px; color: #666; font-style: italic;">
+            <strong>Nota:</strong> Le colonne "Godute" evidenziate in giallo includono le ore simulate aggiunte ai valori reali di ogni mese.
+        </p>
+    </div>
+
+    <!-- Tabelle raggruppate per mese -->
+    {% for risultato in risultati_mensili %}
+        <h2 style="background-color: #343a40; color: white; padding: 6px 10px; margin: {% if forloop.first %}10px 0 8px 0{% else %}15px 0 8px 0{% endif %}; font-size: 14px;">
+            {{ risultato.mese_nome }} {{ risultato.anno }}
+        </h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th rowspan="2" style="text-align: left; min-width: 100px;">Dipendente</th>
+                    <th colspan="4" class="border-left-thick">ROL</th>
+                    <th colspan="4" class="border-left-thick">Ex Festività</th>
+                    <th colspan="4" class="border-left-thick">Ferie</th>
+                </tr>
+                <tr>
+                    <th class="border-left-thick">Anno Pr</th>
+                    <th>Maturate</th>
+                    <th>Godute</th>
+                    <th>Fine</th>
+
+                    <th class="border-left-thick">Anno Pr</th>
+                    <th>Maturate</th>
+                    <th>Godute</th>
+                    <th>Fine</th>
+
+                    <th class="border-left-thick">Anno Pr</th>
+                    <th>Maturate</th>
+                    <th>Godute</th>
+                    <th>Fine</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in risultato.riepilogo %}
+                    {% if not r.dipendente.dipendente_cons %}
+                    <tr>
+                        <td style="text-align: left;">{{ r.dipendente.user.get_full_name }}</td>
+
+                        <!-- ROL -->
+                        <td class="border-left-thick">{{ r.inizio_rol|floatformat:2 }}</td>
+                        <td>{{ r.maturate_rol|floatformat:2 }}</td>
+                        <td style="background-color: #fff3cd;">{{ r.goduto_rol|floatformat:2 }}</td>
+                        <td>{{ r.fine_rol|floatformat:2 }}</td>
+
+                        <!-- Ex Festività -->
+                        <td class="border-left-thick">{{ r.inizio_exfest|floatformat:2 }}</td>
+                        <td>{{ r.maturate_exfest|floatformat:2 }}</td>
+                        <td style="background-color: #fff3cd;">{{ r.goduto_exfest|floatformat:2 }}</td>
+                        <td>{{ r.fine_exfest|floatformat:2 }}</td>
+
+                        <!-- Ferie -->
+                        <td class="border-left-thick">{{ r.inizio_ferie|floatformat:2 }}</td>
+                        <td>{{ r.maturate_ferie|floatformat:2 }}</td>
+                        <td style="background-color: #fff3cd;">{{ r.goduto_ferie|floatformat:2 }}</td>
+                        <td>{{ r.fine_ferie|floatformat:2 }}</td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Separatore tra mesi, solo se non è l'ultimo -->
+        {% if not forloop.last %}
+        <div style="border-bottom: 2px solid #dee2e6; margin: 12px 0;"></div>
+        {% endif %}
+    {% endfor %}
+
+    <div style="margin-top: 30px; text-align: center; font-size: 8px; color: #999;">
+        <p>Documento generato automaticamente dal Sistema di Gestione Calendario Citius</p>
+    </div>
+</body>
+</html>

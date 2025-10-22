@@ -1034,3 +1034,288 @@ class FestivitaDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         messages.success(self.request, "✓ Festività eliminata con successo!")
         anno = self.request.GET.get('anno', date.today().year)
         return f"{reverse('festivita_gestione')}?anno={anno}"
+
+
+@login_required
+def simulazione_permessi_pdf(request):
+    """
+    View che genera un PDF con la simulazione dei saldi ore su più mesi,
+    aggiungendo ore simulate di ROL, ExFest e Ferie alle ore godute.
+    """
+    from weasyprint import HTML, CSS
+    from django.template.loader import render_to_string
+    import io
+
+    if request.method == 'POST':
+        form = SimulazionePermessiForm(request.POST)
+
+        if form.is_valid():
+            # Estrazione parametri
+            mese_inizio = int(form.cleaned_data['mese_inizio'])
+            anno_inizio = form.cleaned_data['anno_inizio']
+            mese_fine = int(form.cleaned_data['mese_fine'])
+            anno_fine = form.cleaned_data['anno_fine']
+
+            ore_rol_simulate = form.cleaned_data.get('ore_rol_simulate') or Decimal('0')
+            ore_exfest_simulate = form.cleaned_data.get('ore_exfest_simulate') or Decimal('0')
+            ore_ferie_simulate = form.cleaned_data.get('ore_ferie_simulate') or Decimal('0')
+
+            # Calcolo lista di mesi da elaborare
+            mesi_da_elaborare = []
+            anno_corrente = anno_inizio
+            mese_corrente = mese_inizio
+
+            while (anno_corrente < anno_fine) or (anno_corrente == anno_fine and mese_corrente <= mese_fine):
+                mesi_da_elaborare.append((anno_corrente, mese_corrente))
+                mese_corrente += 1
+                if mese_corrente > 12:
+                    mese_corrente = 1
+                    anno_corrente += 1
+
+            # Determino dipendenti (superuser vede tutti, utente normale solo sé stesso)
+            if request.user.is_superuser:
+                dipendenti = Employee.objects.select_related("user").prefetch_related(
+                    Prefetch(
+                        'saldi',
+                        queryset=SaldoOre.objects.filter(
+                            data_riferimento__year__in=[anno_inizio, anno_fine]
+                        ).order_by('-data_riferimento')
+                    )
+                ).all()
+            else:
+                dipendenti = Employee.objects.filter(user=request.user).select_related("user").prefetch_related(
+                    Prefetch(
+                        'saldi',
+                        queryset=SaldoOre.objects.filter(
+                            data_riferimento__year__in=[anno_inizio, anno_fine]
+                        ).order_by('-data_riferimento')
+                    )
+                )
+
+            # Elaboro ogni mese
+            risultati_mensili = []
+
+            for anno, mese in mesi_da_elaborare:
+                start_date = date(anno, mese, 1)
+                end_date = date(anno, mese, monthrange(anno, mese)[1])
+
+                # Carico permessi e festività
+                permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
+                festivita = Festivita.objects.all()
+
+                # Costruisco insieme giorni festivi
+                giorni_festivi = {
+                    date(anno, f.data.month, f.data.day) if f.ricorrente else f.data
+                    for f in festivita
+                    if f.ricorrente or (f.data.year == anno and f.data.month == mese)
+                }
+
+                # Giorni lavorativi
+                giorni_lavorativi = [
+                    giorno for giorno in
+                    (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
+                    if giorno.weekday() < 5 and giorno not in giorni_festivi
+                ]
+
+                # Mappo permessi
+                permessi_map = defaultdict(lambda: defaultdict(list))
+                for p in permessi:
+                    permessi_map[p.employee_id][p.date].append(p)
+
+                riepilogo_mese = []
+
+                # Ciclo su dipendenti
+                for emp in dipendenti:
+                    emp.refresh_from_db()
+
+                    righe = {
+                        "dipendente": emp,
+                        "O": [],
+                        "S": [],
+                        "P": [],
+                        "T": [],
+                        "tot_O": 0,
+                        "tot_S": 0,
+                        "tot_T": 0,
+                    }
+
+                    # Calcolo valori giornalieri (come in calcola_presenze_mese)
+                    for giorno in giorni_lavorativi:
+                        ore_std = emp.ore_giornaliere
+                        permessi_giorno = permessi_map[emp.id].get(giorno, [])
+
+                        ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104"])
+                        ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
+
+                        ore_lavorate = round(max(0, ore_std - ore_perm), 1)
+
+                        righe["O"].append(ore_lavorate)
+                        righe["S"].append(ore_extra)
+                        righe["tot_O"] += ore_lavorate
+                        righe["tot_S"] += ore_extra
+
+                        # Etichetta permessi
+                        if permessi_giorno:
+                            label = "".join(
+                                "F" if p.leave_type == "ferie" else
+                                "RL" if p.leave_type == "rol" else
+                                "PF" if p.leave_type == "exfest" else
+                                "MA" if p.leave_type == "malattia" else
+                                "PL" if p.leave_type == "lutto" else
+                                "104" if p.leave_type == "104" else ""
+                                for p in permessi_giorno if p.leave_type != "straordinario"
+                            )
+                            righe["P"].append(label)
+                        else:
+                            righe["P"].append("")
+
+                        # Ticket mensa
+                        ticket_ok = 1 if ore_lavorate >= 5 else 0
+                        righe["T"].append(ticket_ok)
+                        righe["tot_T"] += ticket_ok
+
+                    # Calcolo saldi con BalanceCalculator
+                    try:
+                        from . import services as old_services
+                        bal = old_services.BalanceCalculator(emp, anno, mese)
+                        saldi = bal.calculate()
+                    except (ImportError, AttributeError):
+                        saldi = BalanceService.get_current_balance(emp, anno, mese)
+
+                    # Aggiungo ore simulate alle ore godute
+                    saldi['rol']['godute'] = Decimal(str(saldi['rol']['godute'])) + ore_rol_simulate
+                    saldi['exfest']['godute'] = Decimal(str(saldi['exfest']['godute'])) + ore_exfest_simulate
+                    saldi['ferie']['godute'] = Decimal(str(saldi['ferie']['godute'])) + ore_ferie_simulate
+
+                    # Ricalcolo saldo finale con ore simulate
+                    saldi['rol']['fine'] = (
+                        Decimal(str(saldi['rol']['inizio'])) +
+                        Decimal(str(saldi['rol']['maturate'])) -
+                        saldi['rol']['godute']
+                    )
+                    saldi['exfest']['fine'] = (
+                        Decimal(str(saldi['exfest']['inizio'])) +
+                        Decimal(str(saldi['exfest']['maturate'])) -
+                        saldi['exfest']['godute']
+                    )
+                    saldi['ferie']['fine'] = (
+                        Decimal(str(saldi['ferie']['inizio'])) +
+                        Decimal(str(saldi['ferie']['maturate'])) -
+                        saldi['ferie']['godute']
+                    )
+
+                    for tipo, vals in saldi.items():
+                        righe[f"inizio_{tipo}"] = vals['inizio']
+                        righe[f"maturate_{tipo}"] = vals['maturate']
+                        righe[f"goduto_{tipo}"] = vals['godute']
+                        righe[f"fine_{tipo}"] = vals['fine']
+
+                    riepilogo_mese.append(righe)
+
+                # Aggiungo risultato del mese
+                risultati_mensili.append({
+                    'anno': anno,
+                    'mese': mese,
+                    'mese_nome': MONTHS_IT[mese],
+                    'giorni': giorni_lavorativi,
+                    'riepilogo': riepilogo_mese
+                })
+
+            # Calcolo conversione ore -> giorni (assumendo 8 ore/giorno standard)
+            ORE_PER_GIORNO = Decimal('8.0')
+
+            giorni_rol_simulate = (ore_rol_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
+            giorni_exfest_simulate = (ore_exfest_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
+            giorni_ferie_simulate = (ore_ferie_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
+
+            totale_ore_simulate = ore_rol_simulate + ore_exfest_simulate + ore_ferie_simulate
+            totale_giorni_simulate = (totale_ore_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
+
+            # Rendering template HTML per PDF
+            context = {
+                'risultati_mensili': risultati_mensili,
+                'ore_rol_simulate': ore_rol_simulate,
+                'ore_exfest_simulate': ore_exfest_simulate,
+                'ore_ferie_simulate': ore_ferie_simulate,
+                'giorni_rol_simulate': giorni_rol_simulate,
+                'giorni_exfest_simulate': giorni_exfest_simulate,
+                'giorni_ferie_simulate': giorni_ferie_simulate,
+                'totale_ore_simulate': totale_ore_simulate,
+                'totale_giorni_simulate': totale_giorni_simulate,
+                'data_generazione': datetime.now().strftime('%d/%m/%Y %H:%M')
+            }
+
+            html_string = render_to_string('simulazione_permessi_pdf.html', context)
+
+            # CSS personalizzato per PDF
+            css_string = """
+                @page {
+                    size: A4 landscape;
+                    margin: 0.8cm;
+                }
+                body {
+                    font-family: Arial, sans-serif;
+                    font-size: 9px;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 8px;
+                    page-break-inside: avoid;
+                }
+                th, td {
+                    border: 1px solid #444;
+                    padding: 3px 4px;
+                    text-align: center;
+                    font-size: 8px;
+                }
+                th {
+                    background-color: #343a40;
+                    color: white;
+                    font-weight: bold;
+                    padding: 4px;
+                }
+                h2 {
+                    background-color: #343a40;
+                    color: white;
+                    padding: 6px 10px;
+                    margin: 0;
+                    font-size: 12px;
+                    page-break-after: avoid;
+                }
+                .info-simulazione {
+                    background-color: #f8f9fa;
+                    padding: 8px;
+                    border: 1px solid #dee2e6;
+                    margin-bottom: 10px;
+                    page-break-inside: avoid;
+                    page-break-after: avoid;
+                }
+                .info-simulazione table {
+                    margin-bottom: 5px;
+                    font-size: 9px;
+                }
+                .info-simulazione th,
+                .info-simulazione td {
+                    padding: 5px;
+                    font-size: 9px;
+                }
+                .border-left-thick {
+                    border-left: 2px solid #000 !important;
+                }
+            """
+
+            # Genera PDF
+            html = HTML(string=html_string)
+            css = CSS(string=css_string)
+            pdf_file = html.write_pdf(stylesheets=[css])
+
+            # Risposta HTTP con PDF
+            response = HttpResponse(pdf_file, content_type='application/pdf')
+            filename = f"simulazione_permessi_{anno_inizio}_{mese_inizio}_to_{anno_fine}_{mese_fine}.pdf"
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+            return response
+
+    # Se GET o form non valido, torna alla pagina riepilogo
+    return redirect('presenze_riepilogo')

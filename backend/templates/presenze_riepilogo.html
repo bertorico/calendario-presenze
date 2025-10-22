@@ -146,6 +146,109 @@
 
 
 
+    <!-- SIMULAZIONE PERMESSI -->
+    {% if user.is_superuser %}
+    <div class="card mb-4 mt-5" style="background-color: #1f1f1f; border: 1px solid #5a2f74;">
+        <div class="card-header" style="background-color: #2a2a2a; border-bottom: 1px solid #5a2f74;">
+            <h5 class="mb-0 bianco">
+                <i class="bi bi-file-earmark-pdf"></i> Simulazione Permessi - Generazione PDF
+            </h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted" style="font-size: 14px;">
+                Genera un PDF con la simulazione dei saldi ore su più mesi, aggiungendo ore simulate ai permessi goduti.
+            </p>
+
+            <form method="POST" action="{% url 'simulazione_permessi_pdf' %}" id="form-simulazione" class="needs-validation" novalidate>
+                {% csrf_token %}
+
+                <div class="row g-3">
+                    <!-- Range Date -->
+                    <div class="col-md-6">
+                        <div class="card" style="background-color: #2a2a2a; border: 1px solid #444;">
+                            <div class="card-body">
+                                <h6 class="card-title bianco mb-3">Range Mesi</h6>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="id_mese_inizio" class="form-label bianco">Mese di inizio</label>
+                                        <select name="mese_inizio" id="id_mese_inizio" class="form-select" required>
+                                            {% for index, nome in mesi %}
+                                            <option value="{{ index }}" {% if index == mese %}selected{% endif %}>{{ nome }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="id_anno_inizio" class="form-label bianco">Anno di inizio</label>
+                                        <input type="number" name="anno_inizio" id="id_anno_inizio" value="{{ anno }}" class="form-control" style="height: 42px;" required>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label for="id_mese_fine" class="form-label bianco">Mese di fine</label>
+                                        <select name="mese_fine" id="id_mese_fine" class="form-select" required>
+                                            {% for index, nome in mesi %}
+                                            <option value="{{ index }}" {% if index == mese %}selected{% endif %}>{{ nome }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="id_anno_fine" class="form-label bianco">Anno di fine</label>
+                                        <input type="number" name="anno_fine" id="id_anno_fine" value="{{ anno }}" class="form-control" style="height: 42px;" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ore Simulate -->
+                    <div class="col-md-6">
+                        <div class="card" style="background-color: #2a2a2a; border: 1px solid #444;">
+                            <div class="card-body">
+                                <h6 class="card-title bianco mb-3">Ore Simulate da Aggiungere</h6>
+
+                                <div class="mb-3">
+                                    <label for="id_ore_rol_simulate" class="form-label bianco">
+                                        Ore ROL <span class="badge bg-info">RL</span>
+                                    </label>
+                                    <input type="number" name="ore_rol_simulate" id="id_ore_rol_simulate" value="0" step="0.5" min="0" class="form-control" placeholder="0.00">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="id_ore_exfest_simulate" class="form-label bianco">
+                                        Ore Ex Festività <span class="badge bg-info">PF</span>
+                                    </label>
+                                    <input type="number" name="ore_exfest_simulate" id="id_ore_exfest_simulate" value="0" step="0.5" min="0" class="form-control" placeholder="0.00">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="id_ore_ferie_simulate" class="form-label bianco">
+                                        Ore Ferie <span class="badge bg-info">F</span>
+                                    </label>
+                                    <input type="number" name="ore_ferie_simulate" id="id_ore_ferie_simulate" value="0" step="0.5" min="0" class="form-control" placeholder="0.00">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-danger btn-lg" style="background-color: #a426d4; border-color: #a426d4;">
+                            <i class="bi bi-file-earmark-pdf"></i> Genera PDF Simulazione
+                        </button>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-3" role="alert" style="background-color: #1a3a52; border-color: #2a5a7a; color: #b8d4e8;">
+                    <strong>ℹ️ Nota:</strong> Le ore simulate verranno aggiunte alle ore godute reali per ogni dipendente in ogni mese selezionato. Il PDF conterrà una pagina per ogni mese del range specificato.
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- TABELLA SALDI ORE -->
     <h4 class="mt-5">Saldi Ore</h4>
     <div class="table-responsive">

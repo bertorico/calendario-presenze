@@ -18,6 +18,6 @@ urlpatterns = [
     path('festivita/', views.GestioneFestivitaView.as_view(), name='festivita_gestione'),
     path('festivita/<int:pk>/edit/', views.FestivitaUpdateView.as_view(), name='festivita_modifica'),
     path('festivita/<int:pk>/delete/', views.FestivitaDeleteView.as_view(), name='festivita_elimina'),
-    
+    path('presenze/simulazione-pdf/', views.simulazione_permessi_pdf, name='simulazione_permessi_pdf'),
 
 ]

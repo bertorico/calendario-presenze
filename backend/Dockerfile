@@ -13,11 +13,15 @@ FROM base AS builder
 
 WORKDIR /app
 
-# Installa dipendenze di sistema per build
+# Installa dipendenze di sistema per build (incluse per WeasyPrint)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
     gcc \
+    libffi-dev \
+    libcairo2-dev \
+    libpango1.0-dev \
+    libgdk-pixbuf-2.0-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Installa dipendenze Python in un virtual environment
@@ -30,11 +34,20 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 # Stage finale per runtime
 FROM base AS runtime
 
-# Installa solo dipendenze runtime necessarie
+# Installa solo dipendenze runtime necessarie (incluse librerie per WeasyPrint)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     netcat-traditional \
     curl \
+    libpango-1.0-0 \
+    libpangoft2-1.0-0 \
+    libharfbuzz0b \
+    libffi8 \
+    libgdk-pixbuf-2.0-0 \
+    libcairo2 \
+    libpangocairo-1.0-0 \
+    shared-mime-info \
+    fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
