@@ -66,12 +66,26 @@ class BalanceCalculator:
     def get_maturate(self, tipo):
         """
         Ore maturate cumulative dall'inizio anno.
-        Formula: rate_mensile × numero_mese_corrente
+
+        IMPORTANTE: Calcola il rate mese per mese per gestire correttamente
+        i cambi di anzianità durante l'anno (es. passaggio da 3 a 4 anni).
+
+        Esempio: Se a gennaio il dipendente matura 2.33h/mese e a febbraio
+        passa a 4.67h/mese, il totale a febbraio sarà 2.33 + 4.67 = 7.00h,
+        non 4.67 × 2 = 9.33h.
 
         Riparte da zero ogni gennaio.
         """
-        rate_mensile = Decimal(str(calcola_ore_maturate_mese(self.emp, tipo)))
-        return rate_mensile * Decimal(self.month)
+        totale_maturate = Decimal('0')
+
+        # Itera da gennaio al mese corrente
+        for mese in range(1, self.month + 1):
+            rate_mese_specifico = Decimal(str(calcola_ore_maturate_mese(
+                self.emp, tipo, self.year, mese
+            )))
+            totale_maturate += rate_mese_specifico
+
+        return totale_maturate
 
     def get_godute(self, tipo):
         """

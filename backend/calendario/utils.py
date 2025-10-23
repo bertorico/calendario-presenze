@@ -9,13 +9,28 @@ from .models import SaldoOre, PermessiRichiesta, Employee
 
 getcontext().prec = 10
 
-def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> Decimal:
+def calcola_ore_maturate_mese(emp: Employee, tipo: str, anno: int = None, mese: int = None) -> Decimal:
     """
     Restituisce il rate mensile di maturazione, scalato per la
     percentuale di part-time (emp.percentuale_part_time).
+
+    Args:
+        emp: Dipendente
+        tipo: Tipo permesso ('ferie', 'exfest', 'rol')
+        anno: Anno di riferimento (default: anno corrente)
+        mese: Mese di riferimento (default: mese corrente)
+
+    Returns:
+        Decimal: Ore maturate nel mese specifico
     """
     # Fattore part-time (es. 50% → 0.5)
     pct = (emp.percentuale_part_time or Decimal('100.00')) / Decimal('100.00')
+
+    # Determina data di riferimento per calcolo anzianità
+    if anno is None or mese is None:
+        data_riferimento = date.today()
+    else:
+        data_riferimento = date(anno, mese, 1)
 
     # Calcolo base mensile in ore
     if tipo == "ferie":
@@ -25,12 +40,15 @@ def calcola_ore_maturate_mese(emp: Employee, tipo: str) -> Decimal:
     elif tipo == "rol":
         if not emp.data_assunzione:
             return Decimal('0')
-        anni = (date.today() - emp.data_assunzione).days // 365
-        if anni <= 2:
+        # Calcola anzianità alla data di riferimento specifica
+        anni = (data_riferimento - emp.data_assunzione).days // 365
+        if anni < 3:
             base = Decimal('0')
-        elif 3 <= anni <= 4:
+        elif anni < 4:
+            # 3° anno: rate dimezzato (28h/anno = 2.33h/mese)
             base = (Decimal('56') / Decimal('12')) / Decimal('2')
         else:
+            # Dal 4° anno completato in poi: rate pieno (56h/anno = 4.67h/mese)
             base = Decimal('56') / Decimal('12')
     else:
         base = Decimal('0')
