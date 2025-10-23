@@ -888,8 +888,8 @@ def riporta_saldi_dicembre_gennaio(request):
 
 class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
     """
-    View principale per gestione festività.
-    Mostra lista festività + form inserimento con range date.
+    View principale per gestione festività e permessi massivi.
+    Mostra lista festività + form inserimento con range date + form permessi massivi.
     """
     template_name = 'festivita_gestione.html'
 
@@ -900,8 +900,11 @@ class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
         # Ottieni anno dal parametro GET o usa anno corrente
         anno = int(request.GET.get('anno', date.today().year))
 
-        # Form per inserimento
+        # Form per inserimento festività
         form = FestivitaRangeForm()
+
+        # Form per inserimento permessi massivi
+        form_permessi = PermessiMassiviForm()
 
         # Lista festività esistenti filtrate per anno
         festivita_list = Festivita.objects.filter(
@@ -914,6 +917,7 @@ class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
 
         context = {
             'form': form,
+            'form_permessi': form_permessi,
             'festivita_ricorrenti': festivita_ricorrenti,
             'festivita_specifiche': festivita_specifiche,
             'anno': anno,
@@ -923,8 +927,23 @@ class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
         return render(request, self.template_name, context)
 
     def post(self, request):
-        form = FestivitaRangeForm(request.POST)
         anno = int(request.POST.get('anno', date.today().year))
+
+        # Determina quale form è stato inviato
+        if 'submit_festivita' in request.POST:
+            # Form festività
+            return self._gestisci_festivita(request, anno)
+        elif 'submit_permessi' in request.POST:
+            # Form permessi massivi
+            return self._gestisci_permessi_massivi(request, anno)
+        else:
+            # Fallback: assume festivita
+            return self._gestisci_festivita(request, anno)
+
+    def _gestisci_festivita(self, request, anno):
+        """Gestisce inserimento festività."""
+        form = FestivitaRangeForm(request.POST)
+        form_permessi = PermessiMassiviForm()
 
         if form.is_valid():
             try:
@@ -953,7 +972,7 @@ class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
                 return redirect(f"{reverse('festivita_gestione')}?anno={anno}")
 
             except Exception as e:
-                messages.error(request, f"Errore durante la creazione: {str(e)}")
+                messages.error(request, f"Errore durante la creazione festività: {str(e)}")
                 logger.error(f"Errore creazione festività: {e}", exc_info=True)
 
         # Se form non valido, ri-mostra con errori
@@ -963,6 +982,114 @@ class GestioneFestivitaView(LoginRequiredMixin, UserPassesTestMixin, View):
 
         context = {
             'form': form,
+            'form_permessi': form_permessi,
+            'festivita_ricorrenti': festivita_list.filter(ricorrente=True),
+            'festivita_specifiche': festivita_list.filter(ricorrente=False),
+            'anno': anno,
+            'is_festivita_page': True,
+        }
+
+        return render(request, self.template_name, context)
+
+    def _gestisci_permessi_massivi(self, request, anno):
+        """Gestisce inserimento permessi massivi."""
+        form = FestivitaRangeForm()
+        form_permessi = PermessiMassiviForm(request.POST)
+
+        if form_permessi.is_valid():
+            try:
+                # Estrai dati form
+                data_inizio = form_permessi.cleaned_data['data_inizio']
+                data_fine = form_permessi.cleaned_data.get('data_fine') or data_inizio
+                ora_inizio = form_permessi.cleaned_data['ora_inizio']
+                ora_fine = form_permessi.cleaned_data['ora_fine']
+                leave_type = form_permessi.cleaned_data['leave_type']
+                note = form_permessi.cleaned_data.get('note', '')
+                tutti_dipendenti = form_permessi.cleaned_data.get('tutti_dipendenti', False)
+                dipendenti_selezionati = form_permessi.cleaned_data.get('dipendenti')
+
+                # Determina lista dipendenti
+                if tutti_dipendenti:
+                    dipendenti = Employee.objects.all()
+                else:
+                    dipendenti = dipendenti_selezionati
+
+                # Contatori per report
+                dipendenti_processati = 0
+                permessi_totali = 0
+                errori = []
+
+                # Crea permessi per ogni dipendente usando PermessiService
+                for emp in dipendenti:
+                    try:
+                        permessi_creati = PermessiService.crea_permesso_range(
+                            employee=emp,
+                            data_inizio=data_inizio,
+                            data_fine=data_fine,
+                            ora_inizio=ora_inizio,
+                            ora_fine=ora_fine,
+                            leave_type=leave_type,
+                            note=note,
+                            user=request.user
+                        )
+
+                        dipendenti_processati += 1
+                        permessi_totali += len(permessi_creati)
+
+                        # Invalida cache saldi
+                        BalanceService.invalidate_cache(emp)
+
+                        logger.info(
+                            f"Creati {len(permessi_creati)} permessi {leave_type} "
+                            f"per {emp.user.username} dal {data_inizio} al {data_fine}"
+                        )
+
+                    except CalendarioException as e:
+                        errore_msg = f"{emp.user.get_full_name()}: {str(e)}"
+                        errori.append(errore_msg)
+                        logger.warning(f"Errore creazione permessi per {emp.user.username}: {e}")
+                        continue
+
+                # Messaggio di successo
+                if errori:
+                    messages.warning(
+                        request,
+                        f"⚠️ Permessi creati con alcuni errori:\n"
+                        f"✓ {dipendenti_processati}/{len(dipendenti)} dipendenti processati\n"
+                        f"✓ {permessi_totali} permessi totali creati\n"
+                        f"✗ {len(errori)} errori: {'; '.join(errori[:3])}"
+                        f"{'...' if len(errori) > 3 else ''}"
+                    )
+                else:
+                    giorni_range = (data_fine - data_inizio).days + 1 if data_fine != data_inizio else 1
+                    messages.success(
+                        request,
+                        f"✓ Permessi massivi creati con successo!\n"
+                        f"• {dipendenti_processati} dipendenti processati\n"
+                        f"• {permessi_totali} permessi totali creati\n"
+                        f"• Range: {data_inizio.strftime('%d/%m/%Y')} - {data_fine.strftime('%d/%m/%Y')} "
+                        f"({giorni_range} giorni)"
+                    )
+
+                logger.info(
+                    f"Utente {request.user.username} ha creato permessi massivi: "
+                    f"{dipendenti_processati} dipendenti, {permessi_totali} permessi totali"
+                )
+
+                return redirect(f"{reverse('festivita_gestione')}?anno={anno}")
+
+            except Exception as e:
+                messages.error(request, f"Errore durante la creazione permessi massivi: {str(e)}")
+                logger.error(f"Errore creazione permessi massivi: {e}", exc_info=True)
+
+        # Se form non valido, ri-mostra con errori
+        festivita_list = Festivita.objects.filter(
+            models.Q(data__year=anno) | models.Q(ricorrente=True)
+        ).order_by('data')
+
+        context = {
+            'form': form,
+            'form_permessi': form_permessi,
             'festivita_ricorrenti': festivita_list.filter(ricorrente=True),
             'festivita_specifiche': festivita_list.filter(ricorrente=False),
             'anno': anno,

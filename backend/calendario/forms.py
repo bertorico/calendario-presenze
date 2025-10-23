@@ -200,6 +200,127 @@ class FestivitaUpdateForm(forms.ModelForm):
         }
 
 
+class PermessiMassiviForm(forms.Form):
+    """
+    Form per inserimento permessi massivi per più dipendenti.
+    Permette di selezionare dipendenti specifici o tutti.
+    """
+    dipendenti = forms.ModelMultipleChoiceField(
+        queryset=None,  # Sarà popolato nel __init__
+        required=False,
+        label="Dipendenti",
+        widget=forms.CheckboxSelectMultiple(attrs={
+            'class': 'form-check-input'
+        }),
+        help_text="Seleziona uno o più dipendenti"
+    )
+
+    tutti_dipendenti = forms.BooleanField(
+        required=False,
+        label="Tutti i dipendenti",
+        widget=forms.CheckboxInput(attrs={
+            'class': 'form-check-input',
+            'id': 'id_tutti_dipendenti'
+        }),
+        help_text="Seleziona per applicare a tutti i dipendenti"
+    )
+
+    data_inizio = forms.DateField(
+        label="Dal giorno",
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'class': 'form-control-compact'
+        })
+    )
+
+    data_fine = forms.DateField(
+        required=False,
+        label="Al giorno (opzionale)",
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'class': 'form-control-compact'
+        }),
+        help_text="Lascia vuoto per un singolo giorno"
+    )
+
+    ora_inizio = forms.TimeField(
+        label="Ora inizio",
+        widget=RestrictedTimeWidget()
+    )
+
+    ora_fine = forms.TimeField(
+        label="Ora fine",
+        widget=RestrictedTimeWidget()
+    )
+
+    leave_type = forms.ChoiceField(
+        label="Tipo permesso",
+        widget=forms.Select(attrs={'class': 'form-select-compact'})
+    )
+
+    note = forms.CharField(
+        required=False,
+        label="Note",
+        widget=forms.Textarea(attrs={
+            'class': 'form-control-notes',
+            'rows': 2,
+            'placeholder': 'Note aggiuntive (opzionale)...'
+        })
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .models import Employee
+        from .constants import LEAVE_TYPES, ORARIO_STANDARD
+
+        # Popola queryset dipendenti
+        self.fields['dipendenti'].queryset = Employee.objects.select_related('user').order_by('user__last_name')
+
+        # Popola choices tipo permesso
+        self.fields['leave_type'].choices = LEAVE_TYPES
+
+        # Valori default orari
+        self.fields['ora_inizio'].initial = ORARIO_STANDARD['mattina_inizio'].strftime('%H:%M')
+        self.fields['ora_fine'].initial = ORARIO_STANDARD['pomeriggio_fine'].strftime('%H:%M')
+
+    def clean(self):
+        cleaned_data = super().clean()
+        dipendenti = cleaned_data.get('dipendenti')
+        tutti_dipendenti = cleaned_data.get('tutti_dipendenti')
+        data_inizio = cleaned_data.get('data_inizio')
+        data_fine = cleaned_data.get('data_fine')
+        ora_inizio = cleaned_data.get('ora_inizio')
+        ora_fine = cleaned_data.get('ora_fine')
+
+        # Validazione: almeno un dipendente deve essere selezionato
+        if not tutti_dipendenti and not dipendenti:
+            raise forms.ValidationError(
+                "Seleziona almeno un dipendente o spunta 'Tutti i dipendenti'"
+            )
+
+        # Validazione: data_fine >= data_inizio
+        if data_fine and data_inizio and data_fine < data_inizio:
+            raise forms.ValidationError(
+                "La data di fine deve essere successiva o uguale alla data di inizio"
+            )
+
+        # Validazione: max 90 giorni per sicurezza
+        if data_fine and data_inizio:
+            delta = (data_fine - data_inizio).days
+            if delta > 90:
+                raise forms.ValidationError(
+                    "Il range non può superare 90 giorni per inserimenti massivi"
+                )
+
+        # Validazione: ora_fine > ora_inizio
+        if ora_inizio and ora_fine and ora_fine <= ora_inizio:
+            raise forms.ValidationError(
+                "L'ora di fine deve essere successiva all'ora di inizio"
+            )
+
+        return cleaned_data
+
+
 class SimulazionePermessiForm(forms.Form):
     """
     Form per simulare permessi su più mesi e generare PDF.

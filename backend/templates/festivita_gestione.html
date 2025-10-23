@@ -7,7 +7,7 @@
 <div class="container container-permessi">
   <!-- INTESTAZIONE -->
   <div class="div-intestazione">
-    <h2 class="jost-font">Gestione Festività</h2>
+    <h2 class="jost-font">Ferie e Festività Massive</h2>
 
     <!-- Filtro anno -->
     <form method="get" class="mb-3" id="filter-form">
@@ -17,6 +17,142 @@
         </div>
       </div>
     </form>
+  </div>
+
+  <!-- FORM INSERIMENTO PERMESSI MASSIVI -->
+  <div class="card bg-dark text-white mb-4">
+    <div class="card-header">
+      <h5 class="mb-0">👥 Inserimento Permessi Massivi</h5>
+    </div>
+    <div class="card-body">
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="anno" value="{{ anno }}">
+
+        {% if form_permessi.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form_permessi.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          <!-- Selezione Dipendenti -->
+          <div class="col-md-12">
+            <label class="form-label">Dipendenti</label>
+
+            <!-- Checkbox Tutti Dipendenti -->
+            <div class="form-check mb-2">
+              {{ form_permessi.tutti_dipendenti }}
+              <label class="form-check-label" for="id_tutti_dipendenti">
+                <strong>Tutti i dipendenti</strong>
+              </label>
+            </div>
+
+            <!-- Lista Dipendenti con Checkbox -->
+            <div id="dipendenti-container" class="border border-secondary rounded p-3" style="max-height: 200px; overflow-y: auto;">
+              {% for dipendente in form_permessi.dipendenti %}
+                <div class="form-check">
+                  {{ dipendente.tag }}
+                  <label class="form-check-label" for="{{ dipendente.id_for_label }}">
+                    {{ dipendente.choice_label }}
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+
+            {% if form_permessi.dipendenti.errors %}
+              <div class="text-danger mt-2">
+                {% for error in form_permessi.dipendenti.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Range Date -->
+          <div class="col-md-3">
+            <label for="id_data_inizio" class="form-label">Dal Giorno</label>
+            {{ form_permessi.data_inizio|add_class:"form-control-compact" }}
+            {% if form_permessi.data_inizio.errors %}
+              <div class="text-danger">
+                {% for error in form_permessi.data_inizio.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-3">
+            <label for="id_data_fine" class="form-label">Al Giorno (opzionale)</label>
+            {{ form_permessi.data_fine|add_class:"form-control-compact" |attr:"placeholder:Lascia vuoto per singolo giorno" }}
+            {% if form_permessi.data_fine.errors %}
+              <div class="text-danger">
+                {% for error in form_permessi.data_fine.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Orari -->
+          <div class="col-md-3">
+            <label for="id_ora_inizio" class="form-label">Ora Inizio</label>
+            {{ form_permessi.ora_inizio|add_class:"form-control-compact" }}
+            {% if form_permessi.ora_inizio.errors %}
+              <div class="text-danger">
+                {% for error in form_permessi.ora_inizio.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-3">
+            <label for="id_ora_fine" class="form-label">Ora Fine</label>
+            {{ form_permessi.ora_fine|add_class:"form-control-compact" }}
+            {% if form_permessi.ora_fine.errors %}
+              <div class="text-danger">
+                {% for error in form_permessi.ora_fine.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Tipo Permesso -->
+          <div class="col-md-6">
+            <label for="id_leave_type" class="form-label">Tipo Permesso</label>
+            {{ form_permessi.leave_type|add_class:"form-select-compact" }}
+            {% if form_permessi.leave_type.errors %}
+              <div class="text-danger">
+                {% for error in form_permessi.leave_type.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Note -->
+          <div class="col-md-6">
+            <label for="id_note" class="form-label">Note (opzionale)</label>
+            {{ form_permessi.note|add_class:"form-control-notes" |attr:"rows:2" }}
+            {% if form_permessi.note.errors %}
+              <div class="text-danger">
+                {% for error in form_permessi.note.errors %}
+                  <small>{{ error }}</small>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <button type="submit" name="submit_permessi" class="btn btn-viola">Crea Permessi Massivi</button>
+          <a href="{% url 'presenze_riepilogo' %}" class="btn btn-dark">Annulla</a>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- FORM INSERIMENTO NUOVA FESTIVITÀ -->
@@ -96,7 +232,7 @@
         </div>
 
         <div class="mt-3">
-          <button type="submit" class="btn btn-viola">Salva Festività</button>
+          <button type="submit" name="submit_festivita" class="btn btn-viola">Salva Festività</button>
           <a href="{% url 'presenze_riepilogo' %}" class="btn btn-dark">Annulla</a>
         </div>
       </form>
@@ -183,6 +319,76 @@
     const annoInput = form.querySelector("input[name='anno']");
 
     annoInput.addEventListener("change", () => form.submit());
+  });
+</script>
+
+<script>
+  /* Gestione checkbox "Tutti i dipendenti" */
+  document.addEventListener("DOMContentLoaded", function () {
+    const checkboxTutti = document.getElementById("id_tutti_dipendenti");
+    const dipendentiContainer = document.getElementById("dipendenti-container");
+    const checkboxesDipendenti = dipendentiContainer.querySelectorAll("input[type='checkbox']");
+
+    // Quando si seleziona "Tutti i dipendenti"
+    checkboxTutti.addEventListener("change", function () {
+      if (this.checked) {
+        // Seleziona tutti i dipendenti
+        checkboxesDipendenti.forEach(cb => cb.checked = true);
+        // Disabilita i checkbox individuali (opzionale)
+        dipendentiContainer.style.opacity = "0.5";
+        dipendentiContainer.style.pointerEvents = "none";
+      } else {
+        // Riabilita i checkbox individuali
+        dipendentiContainer.style.opacity = "1";
+        dipendentiContainer.style.pointerEvents = "auto";
+      }
+    });
+
+    // Se un dipendente viene deselezionato manualmente, deseleziona "Tutti"
+    checkboxesDipendenti.forEach(cb => {
+      cb.addEventListener("change", function () {
+        if (!this.checked && checkboxTutti.checked) {
+          checkboxTutti.checked = false;
+          dipendentiContainer.style.opacity = "1";
+          dipendentiContainer.style.pointerEvents = "auto";
+        }
+      });
+    });
+
+    // Inizializza stato al caricamento
+    if (checkboxTutti.checked) {
+      dipendentiContainer.style.opacity = "0.5";
+      dipendentiContainer.style.pointerEvents = "none";
+    }
+  });
+</script>
+
+<script>
+  /* Conferma prima di inviare permessi massivi */
+  document.addEventListener("DOMContentLoaded", function () {
+    const formPermessi = document.querySelector("button[name='submit_permessi']").closest("form");
+
+    formPermessi.addEventListener("submit", function (e) {
+      const tuttiDipendenti = document.getElementById("id_tutti_dipendenti").checked;
+      const dipendentiSelezionati = document.querySelectorAll("#dipendenti-container input[type='checkbox']:checked").length;
+      const dataInizio = document.querySelector("input[name='data_inizio']").value;
+      const dataFine = document.querySelector("input[name='data_fine']").value;
+
+      let numDipendenti = tuttiDipendenti ? "TUTTI i dipendenti" : `${dipendentiSelezionati} dipendente/i`;
+      let periodo = dataFine ? `dal ${dataInizio} al ${dataFine}` : `il ${dataInizio}`;
+
+      const conferma = confirm(
+        `⚠️ ATTENZIONE!\n\n` +
+        `Stai per creare permessi massivi per:\n` +
+        `• ${numDipendenti}\n` +
+        `• Periodo: ${periodo}\n\n` +
+        `Confermi l'operazione?`
+      );
+
+      if (!conferma) {
+        e.preventDefault();
+      }
+    });
   });
 </script>
 
