@@ -33,6 +33,9 @@
               <div class="col-auto d-print-none">
                   <button class="btn btn-dark" onclick="window.print()">Stampa</button>
               </div>
+              <div class="col-auto d-print-none">
+                  <a href="{% url 'export_presenze_excel' %}?mese={{ mese }}&anno={{ anno }}" class="btn btn-dark">Scarica Excel</a>
+              </div>
           </form>
       </div>
 

@@ -1164,6 +1164,434 @@ class FestivitaDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
 
 @login_required
+def export_presenze_excel(request):
+    """
+    Genera e scarica un file Excel con il riepilogo presenze mensile.
+    Include due fogli: presenze dettagliate e saldi ore.
+    """
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    # 1) Estrazione anno e mese (stessa logica di calcola_presenze_mese)
+    try:
+        anno = int(request.GET.get("anno", date.today().year))
+    except (ValueError, TypeError):
+        anno = date.today().year
+
+    mese_param = request.GET.get("mese", date.today().month)
+    try:
+        if isinstance(mese_param, str) and mese_param.startswith('('):
+            mese = int(mese_param.split(',')[0].replace('(', '').strip())
+        else:
+            mese = int(mese_param)
+    except (ValueError, AttributeError):
+        mese = date.today().month
+
+    # 2) Calcola dati presenze (riutilizzo logica esistente)
+    start_date = date(anno, mese, 1)
+    end_date = date(anno, mese, monthrange(anno, mese)[1])
+
+    if request.user.is_superuser:
+        dipendenti = Employee.objects.select_related("user").prefetch_related(
+            Prefetch(
+                'saldi',
+                queryset=SaldoOre.objects.filter(
+                    data_riferimento__year=anno,
+                    data_riferimento__month__lte=mese
+                ).order_by('-data_riferimento')
+            )
+        ).all()
+    else:
+        dipendenti = Employee.objects.filter(user=request.user).select_related("user").prefetch_related(
+            Prefetch(
+                'saldi',
+                queryset=SaldoOre.objects.filter(
+                    data_riferimento__year=anno,
+                    data_riferimento__month__lte=mese
+                ).order_by('-data_riferimento')
+            )
+        )
+
+    permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
+    festivita = Festivita.objects.all()
+
+    giorni_festivi = {
+        date(anno, f.data.month, f.data.day) if f.ricorrente else f.data
+        for f in festivita
+        if f.ricorrente or (f.data.year == anno and f.data.month == mese)
+    }
+
+    giorni_lavorativi = [
+        giorno for giorno in
+        (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
+        if giorno.weekday() < 5 and giorno not in giorni_festivi
+    ]
+
+    permessi_map = defaultdict(lambda: defaultdict(list))
+    for p in permessi:
+        permessi_map[p.employee_id][p.date].append(p)
+
+    riepilogo = []
+
+    for emp in dipendenti:
+        emp.refresh_from_db()
+        righe = {
+            "dipendente": emp,
+            "O": [],
+            "S": [],
+            "P": [],
+            "T": [],
+            "tot_O": 0,
+            "tot_S": 0,
+            "tot_T": 0,
+        }
+
+        for giorno in giorni_lavorativi:
+            ore_std = emp.ore_giornaliere
+            permessi_giorno = permessi_map[emp.id].get(giorno, [])
+
+            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104"])
+            ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
+
+            ore_lavorate = round(max(0, ore_std - ore_perm), 1)
+
+            righe["O"].append(ore_lavorate)
+            righe["S"].append(ore_extra)
+            righe["tot_O"] += ore_lavorate
+            righe["tot_S"] += ore_extra
+
+            if permessi_giorno:
+                label = "".join(
+                    "F" if p.leave_type == "ferie" else
+                    "RL" if p.leave_type == "rol" else
+                    "PF" if p.leave_type == "exfest" else
+                    "MA" if p.leave_type == "malattia" else
+                    "PL" if p.leave_type == "lutto" else
+                    "104" if p.leave_type == "104" else ""
+                    for p in permessi_giorno if p.leave_type != "straordinario"
+                )
+                righe["P"].append(label)
+            else:
+                righe["P"].append("")
+
+            ticket_ok = 1 if ore_lavorate >= 5 else 0
+            righe["T"].append(ticket_ok)
+            righe["tot_T"] += ticket_ok
+
+        # Calcolo saldi
+        try:
+            from . import services as old_services
+            bal = old_services.BalanceCalculator(emp, anno, mese)
+            saldi = bal.calculate()
+        except (ImportError, AttributeError):
+            saldi = BalanceService.get_current_balance(emp, anno, mese)
+
+        for tipo, vals in saldi.items():
+            righe[f"inizio_{tipo}"] = vals['inizio']
+            righe[f"maturate_{tipo}"] = vals['maturate']
+            righe[f"goduto_{tipo}"] = vals['godute']
+            righe[f"fine_{tipo}"] = vals['fine']
+
+        riepilogo.append(righe)
+
+    # 3) Crea workbook Excel
+    wb = Workbook()
+
+    # === FOGLIO 1: PRESENZE ===
+    ws_presenze = wb.active
+    ws_presenze.title = "Presenze"
+
+    # Stili
+    header_fill = PatternFill(start_color="2a2a2a", end_color="2a2a2a", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True, size=11)
+    center_align = Alignment(horizontal="center", vertical="center")
+    left_align = Alignment(horizontal="left", vertical="center")
+    border_thin = Border(
+        left=Side(style='thin'),
+        right=Side(style='thin'),
+        top=Side(style='thin'),
+        bottom=Side(style='thin')
+    )
+
+    # Colori righe
+    fill_o = PatternFill(start_color="D6EAF8", end_color="D6EAF8", fill_type="solid")  # azzurro
+    fill_s = PatternFill(start_color="E8EAED", end_color="E8EAED", fill_type="solid")  # grigio
+    fill_p = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")  # giallo
+    fill_t = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")  # verde
+
+    # Intestazione: Titolo
+    ws_presenze['A1'] = f"Presenze Citius - {MONTHS_IT[mese]} {anno}"
+    ws_presenze['A1'].font = Font(bold=True, size=14)
+    ws_presenze['A1'].alignment = left_align
+
+    # === LEGENDA (righe 3-5) ===
+    legenda_fill = PatternFill(start_color="2a2a2a", end_color="2a2a2a", fill_type="solid")
+    legenda_font = Font(color="FFFFFF", bold=True, size=10)
+
+    # Riga 1 legenda
+    ws_presenze.cell(3, 1, "ROL").fill = legenda_fill
+    ws_presenze.cell(3, 1).font = legenda_font
+    ws_presenze.cell(3, 1).alignment = center_align
+    ws_presenze.cell(3, 1).border = border_thin
+
+    ws_presenze.cell(3, 2, "RL").fill = legenda_fill
+    ws_presenze.cell(3, 2).font = legenda_font
+    ws_presenze.cell(3, 2).alignment = center_align
+    ws_presenze.cell(3, 2).border = border_thin
+
+    ws_presenze.cell(3, 3, "Malattia").fill = legenda_fill
+    ws_presenze.cell(3, 3).font = legenda_font
+    ws_presenze.cell(3, 3).alignment = center_align
+    ws_presenze.cell(3, 3).border = border_thin
+
+    ws_presenze.cell(3, 4, "MA").fill = legenda_fill
+    ws_presenze.cell(3, 4).font = legenda_font
+    ws_presenze.cell(3, 4).alignment = center_align
+    ws_presenze.cell(3, 4).border = border_thin
+
+    # Riga 2 legenda
+    ws_presenze.cell(4, 1, "Exfest").fill = legenda_fill
+    ws_presenze.cell(4, 1).font = legenda_font
+    ws_presenze.cell(4, 1).alignment = center_align
+    ws_presenze.cell(4, 1).border = border_thin
+
+    ws_presenze.cell(4, 2, "PF").fill = legenda_fill
+    ws_presenze.cell(4, 2).font = legenda_font
+    ws_presenze.cell(4, 2).alignment = center_align
+    ws_presenze.cell(4, 2).border = border_thin
+
+    ws_presenze.cell(4, 3, "P. Lutto").fill = legenda_fill
+    ws_presenze.cell(4, 3).font = legenda_font
+    ws_presenze.cell(4, 3).alignment = center_align
+    ws_presenze.cell(4, 3).border = border_thin
+
+    ws_presenze.cell(4, 4, "PL").fill = legenda_fill
+    ws_presenze.cell(4, 4).font = legenda_font
+    ws_presenze.cell(4, 4).alignment = center_align
+    ws_presenze.cell(4, 4).border = border_thin
+
+    # Riga 3 legenda
+    ws_presenze.cell(5, 1, "Ferie").fill = legenda_fill
+    ws_presenze.cell(5, 1).font = legenda_font
+    ws_presenze.cell(5, 1).alignment = center_align
+    ws_presenze.cell(5, 1).border = border_thin
+
+    ws_presenze.cell(5, 2, "F").fill = legenda_fill
+    ws_presenze.cell(5, 2).font = legenda_font
+    ws_presenze.cell(5, 2).alignment = center_align
+    ws_presenze.cell(5, 2).border = border_thin
+
+    ws_presenze.cell(5, 3, "P. 104").fill = legenda_fill
+    ws_presenze.cell(5, 3).font = legenda_font
+    ws_presenze.cell(5, 3).alignment = center_align
+    ws_presenze.cell(5, 3).border = border_thin
+
+    ws_presenze.cell(5, 4, "104").fill = legenda_fill
+    ws_presenze.cell(5, 4).font = legenda_font
+    ws_presenze.cell(5, 4).alignment = center_align
+    ws_presenze.cell(5, 4).border = border_thin
+
+    # Intestazione: Giorni (riga 7, dopo la legenda)
+    row = 7
+    ws_presenze.cell(row, 1, "Dipendente").font = header_font
+    ws_presenze.cell(row, 1).fill = header_fill
+    ws_presenze.cell(row, 1).alignment = center_align
+    ws_presenze.cell(row, 1).border = border_thin
+
+    ws_presenze.cell(row, 2, "").font = header_font
+    ws_presenze.cell(row, 2).fill = header_fill
+    ws_presenze.cell(row, 2).border = border_thin
+
+    col_offset = 3
+    for i, giorno in enumerate(giorni_lavorativi):
+        cell = ws_presenze.cell(row, col_offset + i, giorno.day)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = center_align
+        cell.border = border_thin
+
+    # Colonna totale
+    tot_col = col_offset + len(giorni_lavorativi)
+    ws_presenze.cell(row, tot_col, "Tot.").font = header_font
+    ws_presenze.cell(row, tot_col).fill = header_fill
+    ws_presenze.cell(row, tot_col).alignment = center_align
+    ws_presenze.cell(row, tot_col).border = border_thin
+
+    # Dati presenze (iniziano dalla riga 8, dopo legenda e intestazione)
+    current_row = 8
+    for r in riepilogo:
+        dipendente_nome = r['dipendente'].user.get_full_name()
+
+        # Riga O
+        ws_presenze.cell(current_row, 1, dipendente_nome).alignment = left_align
+        ws_presenze.cell(current_row, 1).border = border_thin
+        ws_presenze.cell(current_row, 2, "O").alignment = center_align
+        ws_presenze.cell(current_row, 2).fill = fill_o
+        ws_presenze.cell(current_row, 2).border = border_thin
+
+        for i, val in enumerate(r['O']):
+            cell = ws_presenze.cell(current_row, col_offset + i, val)
+            cell.fill = fill_o
+            cell.alignment = center_align
+            cell.border = border_thin
+
+        ws_presenze.cell(current_row, tot_col, round(r['tot_O'], 1)).fill = fill_o
+        ws_presenze.cell(current_row, tot_col).alignment = center_align
+        ws_presenze.cell(current_row, tot_col).border = border_thin
+        current_row += 1
+
+        # Riga S
+        ws_presenze.cell(current_row, 1, "").border = border_thin
+        ws_presenze.cell(current_row, 2, "S").alignment = center_align
+        ws_presenze.cell(current_row, 2).fill = fill_s
+        ws_presenze.cell(current_row, 2).border = border_thin
+
+        for i, val in enumerate(r['S']):
+            cell = ws_presenze.cell(current_row, col_offset + i, val)
+            cell.fill = fill_s
+            cell.alignment = center_align
+            cell.border = border_thin
+
+        ws_presenze.cell(current_row, tot_col, round(r['tot_S'], 1)).fill = fill_s
+        ws_presenze.cell(current_row, tot_col).alignment = center_align
+        ws_presenze.cell(current_row, tot_col).border = border_thin
+        current_row += 1
+
+        # Riga P
+        ws_presenze.cell(current_row, 1, "").border = border_thin
+        ws_presenze.cell(current_row, 2, "P").alignment = center_align
+        ws_presenze.cell(current_row, 2).fill = fill_p
+        ws_presenze.cell(current_row, 2).border = border_thin
+
+        for i, val in enumerate(r['P']):
+            cell = ws_presenze.cell(current_row, col_offset + i, val)
+            cell.fill = fill_p
+            cell.alignment = center_align
+            cell.border = border_thin
+
+        ws_presenze.cell(current_row, tot_col, "").fill = fill_p
+        ws_presenze.cell(current_row, tot_col).border = border_thin
+        current_row += 1
+
+        # Riga T
+        ws_presenze.cell(current_row, 1, "").border = border_thin
+        ws_presenze.cell(current_row, 2, "T").alignment = center_align
+        ws_presenze.cell(current_row, 2).fill = fill_t
+        ws_presenze.cell(current_row, 2).border = border_thin
+
+        for i, val in enumerate(r['T']):
+            cell = ws_presenze.cell(current_row, col_offset + i, val)
+            cell.fill = fill_t
+            cell.alignment = center_align
+            cell.border = border_thin
+
+        ws_presenze.cell(current_row, tot_col, r['tot_T']).fill = fill_t
+        ws_presenze.cell(current_row, tot_col).alignment = center_align
+        ws_presenze.cell(current_row, tot_col).border = border_thin
+        current_row += 1
+
+        # Riga vuota separatore
+        current_row += 1
+
+    # Larghezza colonne automatica
+    ws_presenze.column_dimensions['A'].width = 25
+    ws_presenze.column_dimensions['B'].width = 5
+    for i in range(len(giorni_lavorativi) + 1):
+        ws_presenze.column_dimensions[get_column_letter(col_offset + i)].width = 6
+
+    # === FOGLIO 2: SALDI ORE ===
+    ws_saldi = wb.create_sheet("Saldi Ore")
+
+    # Intestazione saldi
+    ws_saldi['A1'] = f"Saldi Ore - {MONTHS_IT[mese]} {anno}"
+    ws_saldi['A1'].font = Font(bold=True, size=14)
+    ws_saldi['A1'].alignment = left_align
+
+    # Header tabella saldi (riga 3)
+    row = 3
+    headers = [
+        "Dipendente",
+        "ROL Anno Pr", "ROL Maturate", "ROL Godute", "ROL Fine",
+        "ExFest Anno Pr", "ExFest Maturate", "ExFest Godute", "ExFest Fine",
+        "Ferie Anno Pr", "Ferie Maturate", "Ferie Godute", "Ferie Fine"
+    ]
+
+    border_thick_left = Border(
+        left=Side(style='thick'),
+        right=Side(style='thin'),
+        top=Side(style='thin'),
+        bottom=Side(style='thin')
+    )
+
+    for col_idx, header in enumerate(headers, start=1):
+        cell = ws_saldi.cell(row, col_idx, header)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = center_align
+
+        # Bordo spesso per separatori
+        if col_idx in [1, 2, 6, 10]:
+            cell.border = border_thick_left
+        else:
+            cell.border = border_thin
+
+    # Dati saldi
+    current_row = 4
+    for r in riepilogo:
+        dipendente_nome = r['dipendente'].user.get_full_name()
+
+        row_data = [
+            dipendente_nome,
+            float(r['inizio_rol']), float(r['maturate_rol']), float(r['goduto_rol']), float(r['fine_rol']),
+            float(r['inizio_exfest']), float(r['maturate_exfest']), float(r['goduto_exfest']), float(r['fine_exfest']),
+            float(r['inizio_ferie']), float(r['maturate_ferie']), float(r['goduto_ferie']), float(r['fine_ferie'])
+        ]
+
+        for col_idx, value in enumerate(row_data, start=1):
+            cell = ws_saldi.cell(current_row, col_idx, value)
+
+            if col_idx == 1:
+                cell.alignment = left_align
+                cell.border = border_thin
+            else:
+                cell.alignment = center_align
+                # Formattazione numero con 2 decimali
+                if isinstance(value, (int, float)):
+                    cell.number_format = '0.00'
+
+                # Bordo spesso per separatori
+                if col_idx in [2, 6, 10]:
+                    cell.border = border_thick_left
+                else:
+                    cell.border = border_thin
+
+        current_row += 1
+
+    # Larghezza colonne saldi
+    ws_saldi.column_dimensions['A'].width = 25
+    for col_idx in range(2, 14):
+        ws_saldi.column_dimensions[get_column_letter(col_idx)].width = 12
+
+    # Freeze panes (blocca legenda + intestazioni)
+    ws_presenze.freeze_panes = 'A8'  # Blocca fino alla riga 7 (legenda + intestazione)
+    ws_saldi.freeze_panes = 'A4'
+
+    # 4) Genera response HTTP
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    filename = f"presenze_citius_{MONTHS_IT[mese]}_{anno}.xlsx"
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+    wb.save(response)
+
+    logger.info(f"Utente {request.user.username} ha scaricato Excel presenze {mese}/{anno}")
+
+    return response
+
+
+@login_required
 def simulazione_permessi_pdf(request):
     """
     View che genera un PDF con la simulazione dei saldi ore su più mesi,
