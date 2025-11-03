@@ -426,7 +426,7 @@ def calcola_presenze_mese(request):
             "O": [],         # ore lavorate giornaliere
             "S": [],         # ore straordinario
             "P": [],         # etichette permessi (F, R, EX)
-            "T": [],         # ticket mensa (1 se ore >= 4.5)
+            "T": [],         # ticket mensa (1 se ore >= 5)
             "tot_O": 0,
             "tot_S": 0,
             "tot_T": 0,
@@ -465,8 +465,10 @@ def calcola_presenze_mese(request):
             else:
                 righe["P"].append("")
 
-            # colonna T: ticket mensa se ore lavorate >= 5
-            ticket_ok = 1 if ore_lavorate >= 5 else 0
+            # colonna T: ticket mensa
+            # Logica speciale: part-time al 50% esatto ha soglia 4h, tutti gli altri 5h
+            soglia_ticket = 4 if emp.percentuale_part_time == 50 else 5
+            ticket_ok = 1 if ore_lavorate >= soglia_ticket else 0
             righe["T"].append(ticket_ok)
             righe["tot_T"] += ticket_ok
 
@@ -1275,7 +1277,9 @@ def export_presenze_excel(request):
             else:
                 righe["P"].append("")
 
-            ticket_ok = 1 if ore_lavorate >= 5 else 0
+            # Ticket mensa: part-time al 50% esatto ha soglia 4h, tutti gli altri 5h
+            soglia_ticket = 4 if emp.percentuale_part_time == 50 else 5
+            ticket_ok = 1 if ore_lavorate >= soglia_ticket else 0
             righe["T"].append(ticket_ok)
             righe["tot_T"] += ticket_ok
 
@@ -1418,14 +1422,40 @@ def export_presenze_excel(request):
     ws_presenze.cell(row, tot_col).alignment = center_align
     ws_presenze.cell(row, tot_col).border = border_thin
 
+    # Stile per note dipendente
+    note_font = Font(size=9, italic=True, color="666666")
+
     # Dati presenze (iniziano dalla riga 8, dopo legenda e intestazione)
     current_row = 8
     for r in riepilogo:
         dipendente_nome = r['dipendente'].user.get_full_name()
+        # Gestisce note: esclude "null", stringhe vuote e whitespace
+        dipendente_note = r['dipendente'].note_dipendente
+        if not dipendente_note or dipendente_note.lower() == "null" or not dipendente_note.strip():
+            dipendente_note = ""
 
-        # Riga O
-        ws_presenze.cell(current_row, 1, dipendente_nome).alignment = left_align
-        ws_presenze.cell(current_row, 1).border = border_thin
+        # Riga O - Nome dipendente con note
+        # Combina nome e note in una cella con interruzione di riga
+        if dipendente_note:
+            cell_value = f"{dipendente_nome}\n{dipendente_note}"
+        else:
+            cell_value = dipendente_nome
+
+        cell_dipendente = ws_presenze.cell(current_row, 1, cell_value)
+        cell_dipendente.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+        cell_dipendente.border = border_thin
+
+        # Merge celle verticali per il nome dipendente (righe O, S, P, T = 4 righe)
+        start_row = current_row
+        end_row = current_row + 3
+        ws_presenze.merge_cells(start_row=start_row, start_column=1, end_row=end_row, end_column=1)
+
+        # Imposta altezza riga leggermente maggiore se ci sono note
+        if dipendente_note:
+            ws_presenze.row_dimensions[start_row].height = 35  # Più alta per ospitare nome + note
+        else:
+            ws_presenze.row_dimensions[start_row].height = 20  # Altezza standard
+
         ws_presenze.cell(current_row, 2, "O").alignment = center_align
         ws_presenze.cell(current_row, 2).fill = fill_o
         ws_presenze.cell(current_row, 2).border = border_thin
@@ -1441,8 +1471,7 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, tot_col).border = border_thin
         current_row += 1
 
-        # Riga S
-        ws_presenze.cell(current_row, 1, "").border = border_thin
+        # Riga S (colonna 1 già merged)
         ws_presenze.cell(current_row, 2, "S").alignment = center_align
         ws_presenze.cell(current_row, 2).fill = fill_s
         ws_presenze.cell(current_row, 2).border = border_thin
@@ -1458,8 +1487,7 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, tot_col).border = border_thin
         current_row += 1
 
-        # Riga P
-        ws_presenze.cell(current_row, 1, "").border = border_thin
+        # Riga P (colonna 1 già merged)
         ws_presenze.cell(current_row, 2, "P").alignment = center_align
         ws_presenze.cell(current_row, 2).fill = fill_p
         ws_presenze.cell(current_row, 2).border = border_thin
@@ -1474,8 +1502,7 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, tot_col).border = border_thin
         current_row += 1
 
-        # Riga T
-        ws_presenze.cell(current_row, 1, "").border = border_thin
+        # Riga T (colonna 1 già merged)
         ws_presenze.cell(current_row, 2, "T").alignment = center_align
         ws_presenze.cell(current_row, 2).fill = fill_t
         ws_presenze.cell(current_row, 2).border = border_thin
@@ -1494,8 +1521,8 @@ def export_presenze_excel(request):
         # Riga vuota separatore
         current_row += 1
 
-    # Larghezza colonne automatica
-    ws_presenze.column_dimensions['A'].width = 25
+    # Larghezza colonne automatica (A più larga per nome + note dipendente)
+    ws_presenze.column_dimensions['A'].width = 35  # Aumentata per ospitare note (es. "parcheggio € 50,00")
     ws_presenze.column_dimensions['B'].width = 5
     for i in range(len(giorni_lavorativi) + 1):
         ws_presenze.column_dimensions[get_column_letter(col_offset + i)].width = 6
@@ -1724,8 +1751,9 @@ def simulazione_permessi_pdf(request):
                         else:
                             righe["P"].append("")
 
-                        # Ticket mensa
-                        ticket_ok = 1 if ore_lavorate >= 5 else 0
+                        # Ticket mensa: part-time al 50% esatto ha soglia 4h, tutti gli altri 5h
+                        soglia_ticket = 4 if emp.percentuale_part_time == 50 else 5
+                        ticket_ok = 1 if ore_lavorate >= soglia_ticket else 0
                         righe["T"].append(ticket_ok)
                         righe["tot_T"] += ticket_ok
 
