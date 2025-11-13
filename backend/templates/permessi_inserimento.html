@@ -139,19 +139,76 @@
 
 
       <div class="button-group">
-        <button type="submit" class="btn btn-save">Salva Permesso</button>
+        <button type="submit" id="submit-btn" class="btn btn-save">Salva Permesso</button>
         <a href="{% url 'calendar_month' %}" class="btn btn-cancel">Annulla</a>
       </div>
     </form>
   </div>
 
 
-  
+
 
 <script>
   document.addEventListener("DOMContentLoaded", function() {
     document.getElementById("id_ora_inizio").type = "time";
     document.getElementById("id_ora_fine").type = "time";
+  });
+</script>
+
+<script>
+  // Protezione contro doppi submit del form
+  document.addEventListener("DOMContentLoaded", function() {
+    const form = document.querySelector('form');
+    const submitBtn = document.getElementById('submit-btn');
+    let isSubmitting = false;
+
+    form.addEventListener('submit', function(e) {
+      // Se già in fase di submit, blocca il nuovo tentativo
+      if (isSubmitting) {
+        e.preventDefault();
+        return false;
+      }
+
+      // Validazione base lato client prima di procedere
+      const dipendente = document.getElementById('id_employee');
+      const data = document.getElementById('id_date');
+      const oraInizio = document.getElementById('id_ora_inizio');
+      const oraFine = document.getElementById('id_ora_fine');
+      const tipo = document.getElementById('id_leave_type');
+
+      // Se il form ha dipendente (superuser), validalo
+      if (dipendente && !dipendente.value) {
+        return true; // Lascia che Django gestisca la validazione
+      }
+
+      // Validazione campi obbligatori
+      if (!data.value || !oraInizio.value || !oraFine.value || !tipo.value) {
+        return true; // Lascia che Django gestisca la validazione
+      }
+
+      // Form valido, procedi con protezione doppio submit
+      isSubmitting = true;
+
+      // Disabilita il pulsante
+      submitBtn.disabled = true;
+
+      // Cambia testo e mostra indicatore di caricamento
+      submitBtn.innerHTML = '<span style="margin-right: 8px;"></span>Salvataggio in corso...';
+      submitBtn.style.opacity = '0.6';
+      submitBtn.style.cursor = 'not-allowed';
+
+      // Permetti il submit del form
+      return true;
+    });
+
+    // Se ci sono errori nel form (validazione server fallita), riabilita il pulsante
+    {% if form.errors %}
+      isSubmitting = false;
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Salva Permesso';
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    {% endif %}
   });
 </script>  
 

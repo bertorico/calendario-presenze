@@ -80,14 +80,41 @@ class PermessiRichiesta(models.Model):
     def clean(self):
         """Validazione personalizzata del modello."""
         super().clean()
-        
+
         # Valida orari
         if self.ora_inizio and self.ora_fine:
             validate_orario_lavoro(self.ora_inizio, self.ora_fine)
-        
+
         # Valida data
         if self.date:
             validate_data_permesso(self.date)
+
+        # Prevenzione duplicati: verifica se esiste già un permesso identico
+        if self.employee and self.date and self.ora_inizio and self.ora_fine:
+            # Query per cercare permessi duplicati (stesso dipendente, data, orari)
+            duplicati = PermessiRichiesta.objects.filter(
+                employee=self.employee,
+                date=self.date,
+                ora_inizio=self.ora_inizio,
+                ora_fine=self.ora_fine
+            )
+
+            # Se stiamo modificando un permesso esistente, escludi il corrente
+            if self.pk:
+                duplicati = duplicati.exclude(pk=self.pk)
+
+            # Se esiste un duplicato, solleva errore
+            if duplicati.exists():
+                logger = logging.getLogger(__name__)
+                logger.warning(
+                    f"Tentativo inserimento permesso duplicato: {self.employee} - "
+                    f"{self.date} - {self.ora_inizio}-{self.ora_fine}"
+                )
+                raise ValidationError(
+                    f"Esiste già un permesso per {self.employee} il giorno {self.date.strftime('%d/%m/%Y')} "
+                    f"con orario {self.ora_inizio.strftime('%H:%M')}-{self.ora_fine.strftime('%H:%M')}. "
+                    "Se vuoi modificarlo, elimina quello esistente."
+                )
     
     @staticmethod
     def _get_pausa_pranzo_orari(employee):
