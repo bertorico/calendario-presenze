@@ -30,20 +30,38 @@ class PermessiService:
     
     @classmethod
     def verifica_sovrapposizione(cls, employee, data, ora_inizio, ora_fine, exclude_id=None):
-        """Verifica se esiste già un permesso sovrapposto."""
+        """
+        Verifica se esiste già un permesso sovrapposto o duplicato.
+
+        Raises:
+            PermessoSovrappostoError: Se esiste un permesso con orari sovrapposti
+            ValidationError: Se esiste un permesso con orari identici (duplicato)
+        """
         permessi_esistenti = PermessiRichiesta.objects.filter(
             employee=employee,
             date=data
         )
-        
+
         if exclude_id:
             permessi_esistenti = permessi_esistenti.exclude(id=exclude_id)
-        
+
         for permesso in permessi_esistenti:
-            # Controllo sovrapposizione oraria
+            # Controllo duplicato esatto (stesso orario)
+            if permesso.ora_inizio == ora_inizio and permesso.ora_fine == ora_fine:
+                logger.warning(
+                    f"Tentativo inserimento permesso duplicato via Service: {employee} - "
+                    f"{data} - {ora_inizio}-{ora_fine}"
+                )
+                raise ValidationError(
+                    f"Esiste già un permesso per {employee} il giorno {data.strftime('%d/%m/%Y')} "
+                    f"con orario {ora_inizio.strftime('%H:%M')}-{ora_fine.strftime('%H:%M')}. "
+                    "Se vuoi modificarlo, elimina quello esistente."
+                )
+
+            # Controllo sovrapposizione oraria (orari diversi ma sovrapposti)
             if not (ora_fine <= permesso.ora_inizio or ora_inizio >= permesso.ora_fine):
                 raise PermessoSovrappostoError(
-                    data, 
+                    data,
                     f"{permesso.ora_inizio}-{permesso.ora_fine}"
                 )
     

@@ -90,10 +90,19 @@ class PermessiRichiesta(models.Model):
             validate_data_permesso(self.date)
 
         # Prevenzione duplicati: verifica se esiste già un permesso identico
-        if self.employee and self.date and self.ora_inizio and self.ora_fine:
+        # NOTA: Usa try-except per gestire il caso in cui employee non è ancora assegnato
+        # (quando il form non include il campo employee per dipendenti normali)
+        try:
+            employee = self.employee
+        except Employee.DoesNotExist:
+            # Employee non ancora assegnato - sarà assegnato in form_valid()
+            # La validazione duplicati verrà fatta in PermessiService.verifica_sovrapposizione
+            employee = None
+
+        if employee and self.date and self.ora_inizio and self.ora_fine:
             # Query per cercare permessi duplicati (stesso dipendente, data, orari)
             duplicati = PermessiRichiesta.objects.filter(
-                employee=self.employee,
+                employee=employee,
                 date=self.date,
                 ora_inizio=self.ora_inizio,
                 ora_fine=self.ora_fine
@@ -107,11 +116,11 @@ class PermessiRichiesta(models.Model):
             if duplicati.exists():
                 logger = logging.getLogger(__name__)
                 logger.warning(
-                    f"Tentativo inserimento permesso duplicato: {self.employee} - "
+                    f"Tentativo inserimento permesso duplicato: {employee} - "
                     f"{self.date} - {self.ora_inizio}-{self.ora_fine}"
                 )
                 raise ValidationError(
-                    f"Esiste già un permesso per {self.employee} il giorno {self.date.strftime('%d/%m/%Y')} "
+                    f"Esiste già un permesso per {employee} il giorno {self.date.strftime('%d/%m/%Y')} "
                     f"con orario {self.ora_inizio.strftime('%H:%M')}-{self.ora_fine.strftime('%H:%M')}. "
                     "Se vuoi modificarlo, elimina quello esistente."
                 )
