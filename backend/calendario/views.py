@@ -393,6 +393,9 @@ def calcola_presenze_mese(request):
             )
         )
 
+    # Flag per colonna P. Studio condizionale
+    any_studio_attivo = dipendenti.filter(permesso_studio_attivo=True).exists()
+
     # 3) Carico tutti i permessi e le festività utili
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
     festivita = Festivita.objects.all()
@@ -509,6 +512,7 @@ def calcola_presenze_mese(request):
         "mesi": [(k, v) for k, v in MONTHS_IT.items()],
         "nota_riepilogo": nota_esistente,
         "is_presenze_page": True,  # Flag per mostrare link riporto saldi in navbar
+        "any_studio_attivo": any_studio_attivo,
     }
     return render(request, "presenze_riepilogo.html", context)
 
@@ -1217,6 +1221,9 @@ def export_presenze_excel(request):
             )
         )
 
+    # Flag per colonna P. Studio condizionale
+    any_studio_attivo = dipendenti.filter(permesso_studio_attivo=True).exists()
+
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
     festivita = Festivita.objects.all()
 
@@ -1422,16 +1429,17 @@ def export_presenze_excel(request):
     ws_presenze.cell(5, 5).alignment = center_align
     ws_presenze.cell(5, 5).border = border_thin
 
-    # Riga 4 legenda
-    ws_presenze.cell(6, 2, "P. Studio").fill = legenda_fill
-    ws_presenze.cell(6, 2).font = legenda_font
-    ws_presenze.cell(6, 2).alignment = center_align
-    ws_presenze.cell(6, 2).border = border_thin
+    # Riga 4 legenda (solo se permesso studio attivo)
+    if any_studio_attivo:
+        ws_presenze.cell(6, 2, "P. Studio").fill = legenda_fill
+        ws_presenze.cell(6, 2).font = legenda_font
+        ws_presenze.cell(6, 2).alignment = center_align
+        ws_presenze.cell(6, 2).border = border_thin
 
-    ws_presenze.cell(6, 3, "PS").fill = legenda_fill
-    ws_presenze.cell(6, 3).font = legenda_font
-    ws_presenze.cell(6, 3).alignment = center_align
-    ws_presenze.cell(6, 3).border = border_thin
+        ws_presenze.cell(6, 3, "PS").fill = legenda_fill
+        ws_presenze.cell(6, 3).font = legenda_font
+        ws_presenze.cell(6, 3).alignment = center_align
+        ws_presenze.cell(6, 3).border = border_thin
 
     # Intestazione: Giorni (riga 8, dopo la legenda)
     row = 8
@@ -1614,8 +1622,9 @@ def export_presenze_excel(request):
         "ROL Anno Pr", "ROL Maturate", "ROL Godute", "ROL Fine",
         "ExFest Anno Pr", "ExFest Maturate", "ExFest Godute", "ExFest Fine",
         "Ferie Anno Pr", "Ferie Maturate", "Ferie Godute", "Ferie Fine",
-        "P.Studio Anno Pr", "P.Studio Maturate", "P.Studio Godute", "P.Studio Fine"
     ]
+    if any_studio_attivo:
+        headers += ["P.Studio Anno Pr", "P.Studio Maturate", "P.Studio Godute", "P.Studio Fine"]
 
     border_thick_left = Border(
         left=Side(style='thick'),
@@ -1631,7 +1640,10 @@ def export_presenze_excel(request):
         cell.alignment = center_align
 
         # Bordo spesso per separatori
-        if col_idx in [1, 2, 6, 10, 14]:
+        thick_header_cols = [1, 2, 6, 10]
+        if any_studio_attivo:
+            thick_header_cols.append(14)
+        if col_idx in thick_header_cols:
             cell.border = border_thick_left
         else:
             cell.border = border_thin
@@ -1646,8 +1658,9 @@ def export_presenze_excel(request):
             float(r['inizio_rol']), float(r['maturate_rol']), float(r['goduto_rol']), float(r['fine_rol']),
             float(r['inizio_exfest']), float(r['maturate_exfest']), float(r['goduto_exfest']), float(r['fine_exfest']),
             float(r['inizio_ferie']), float(r['maturate_ferie']), float(r['goduto_ferie']), float(r['fine_ferie']),
-            float(r['inizio_studio']), float(r['maturate_studio']), float(r['goduto_studio']), float(r['fine_studio'])
         ]
+        if any_studio_attivo:
+            row_data += [float(r['inizio_studio']), float(r['maturate_studio']), float(r['goduto_studio']), float(r['fine_studio'])]
 
         for col_idx, value in enumerate(row_data, start=1):
             cell = ws_saldi.cell(current_row, col_idx, value)
@@ -1662,7 +1675,10 @@ def export_presenze_excel(request):
                     cell.number_format = '0.00'
 
                 # Bordo spesso per separatori
-                if col_idx in [2, 6, 10, 14]:
+                thick_data_cols = [2, 6, 10]
+                if any_studio_attivo:
+                    thick_data_cols.append(14)
+                if col_idx in thick_data_cols:
                     cell.border = border_thick_left
                 else:
                     cell.border = border_thin
@@ -1671,7 +1687,8 @@ def export_presenze_excel(request):
 
     # Larghezza colonne saldi
     ws_saldi.column_dimensions['A'].width = 25
-    for col_idx in range(2, 18):
+    max_saldi_col = 18 if any_studio_attivo else 14
+    for col_idx in range(2, max_saldi_col):
         ws_saldi.column_dimensions[get_column_letter(col_idx)].width = 12
 
     # Freeze panes (blocca legenda + intestazioni)
@@ -1748,6 +1765,9 @@ def simulazione_permessi_pdf(request):
                         ).order_by('-data_riferimento')
                     )
                 )
+
+            # Flag per colonna P. Studio condizionale
+            any_studio_attivo = dipendenti.filter(permesso_studio_attivo=True).exists()
 
             # Elaboro ogni mese
             risultati_mensili = []
@@ -1896,7 +1916,8 @@ def simulazione_permessi_pdf(request):
                 'giorni_studio_simulate': giorni_studio_simulate,
                 'totale_ore_simulate': totale_ore_simulate,
                 'totale_giorni_simulate': totale_giorni_simulate,
-                'data_generazione': datetime.now().strftime('%d/%m/%Y %H:%M')
+                'data_generazione': datetime.now().strftime('%d/%m/%Y %H:%M'),
+                'any_studio_attivo': any_studio_attivo,
             }
 
             html_string = render_to_string('simulazione_permessi_pdf.html', context)

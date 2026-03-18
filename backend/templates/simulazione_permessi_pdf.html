@@ -36,11 +36,13 @@
                     <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ ore_ferie_simulate }}</td>
                     <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ giorni_ferie_simulate }}</td>
                 </tr>
+                {% if any_studio_attivo %}
                 <tr>
                     <td style="padding: 6px; border: 1px solid #dee2e6;"><strong>P. Studio</strong></td>
                     <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ ore_studio_simulate }}</td>
                     <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ giorni_studio_simulate }}</td>
                 </tr>
+                {% endif %}
                 <tr style="background-color: #fff3cd; font-weight: bold;">
                     <td style="padding: 6px; border: 1px solid #dee2e6;"><strong>TOTALE</strong></td>
                     <td style="text-align: center; padding: 6px; border: 1px solid #dee2e6;">{{ totale_ore_simulate }}</td>
@@ -74,7 +76,9 @@
                     <th colspan="4" class="border-left-thick">ROL</th>
                     <th colspan="4" class="border-left-thick">Ex Festività</th>
                     <th colspan="4" class="border-left-thick">Ferie</th>
+                    {% if any_studio_attivo %}
                     <th colspan="4" class="border-left-thick">P. Studio</th>
+                    {% endif %}
                 </tr>
                 <tr>
                     <th class="border-left-thick">Anno Pr</th>
@@ -92,10 +96,12 @@
                     <th>Godute</th>
                     <th>Fine</th>
 
+                    {% if any_studio_attivo %}
                     <th class="border-left-thick">Anno Pr</th>
                     <th>Maturate</th>
                     <th>Godute</th>
                     <th>Fine</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -122,11 +128,13 @@
                         <td style="background-color: #fff3cd;">{{ r.goduto_ferie|floatformat:2 }}</td>
                         <td>{{ r.fine_ferie|floatformat:2 }}</td>
 
+                        {% if any_studio_attivo %}
                         <!-- Permesso Studio -->
                         <td class="border-left-thick">{{ r.inizio_studio|floatformat:2 }}</td>
                         <td>{{ r.maturate_studio|floatformat:2 }}</td>
                         <td style="background-color: #fff3cd;">{{ r.goduto_studio|floatformat:2 }}</td>
                         <td>{{ r.fine_studio|floatformat:2 }}</td>
+                        {% endif %}
                     </tr>
                     {% endif %}
                 {% endfor %}

@@ -51,12 +51,13 @@ def calcola_ore_maturate_mese(emp: Employee, tipo: str, anno: int = None, mese: 
             # Dal 4° anno completato in poi: rate pieno (56h/anno = 4.67h/mese)
             base = Decimal('56') / Decimal('12')
     elif tipo == "studio":
-        if not emp.permesso_studio_attivo or not emp.permesso_studio_data_inizio:
+        if not emp.permesso_studio_attivo:
             return Decimal('0')
-        # Verifica se ancora nel periodo di diritto
-        anni_trascorsi = (data_riferimento - emp.permesso_studio_data_inizio).days / 365.25
-        if anni_trascorsi >= emp.permesso_studio_anni or data_riferimento < emp.permesso_studio_data_inizio:
-            return Decimal('0')
+        # Se c'è data inizio, verifica periodo di validità
+        if emp.permesso_studio_data_inizio:
+            anni_trascorsi = (data_riferimento - emp.permesso_studio_data_inizio).days / 365.25
+            if anni_trascorsi >= emp.permesso_studio_anni or data_riferimento < emp.permesso_studio_data_inizio:
+                return Decimal('0')
         # Tutto a gennaio: ore annue intere al mese 1, zero gli altri mesi
         if mese == 1 or (anno is None and data_riferimento.month == 1):
             base = emp.permesso_studio_ore_annue
