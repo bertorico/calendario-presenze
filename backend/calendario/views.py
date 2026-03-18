@@ -1218,16 +1218,27 @@ def export_presenze_excel(request):
     permessi = PermessiRichiesta.objects.filter(date__range=(start_date, end_date))
     festivita = Festivita.objects.all()
 
-    giorni_festivi = {
-        date(anno, f.data.month, f.data.day) if f.ricorrente else f.data
-        for f in festivita
-        if f.ricorrente or (f.data.year == anno and f.data.month == mese)
-    }
+    # Dizionario festivi del mese: data -> nome festività
+    festivita_dict = {}
+    for f in festivita:
+        if f.ricorrente:
+            d = date(anno, f.data.month, f.data.day)
+            festivita_dict[d] = f.nome
+        elif f.data.year == anno and f.data.month == mese:
+            festivita_dict[f.data] = f.nome
+
+    giorni_festivi = set(festivita_dict.keys())
 
     giorni_lavorativi = [
         giorno for giorno in
         (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
         if giorno.weekday() < 5 and giorno not in giorni_festivi
+    ]
+
+    # Tutti i giorni del mese (inclusi weekend e festivi) per la visualizzazione Excel
+    tutti_giorni_feriali = [
+        giorno for giorno in
+        (start_date + timedelta(n) for n in range((end_date - start_date).days + 1))
     ]
 
     permessi_map = defaultdict(lambda: defaultdict(list))
@@ -1249,7 +1260,15 @@ def export_presenze_excel(request):
             "tot_T": 0,
         }
 
-        for giorno in giorni_lavorativi:
+        for giorno in tutti_giorni_feriali:
+            if giorno in giorni_festivi or giorno.weekday() >= 5:
+                # Giorno festivo o weekend: celle vuote, nessun calcolo nei totali
+                righe["O"].append(None)
+                righe["S"].append(None)
+                righe["P"].append(None)
+                righe["T"].append(None)
+                continue
+
             ore_std = emp.ore_giornaliere
             permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
@@ -1307,8 +1326,8 @@ def export_presenze_excel(request):
     ws_presenze.title = "Presenze"
 
     # Stili
-    header_fill = PatternFill(start_color="2a2a2a", end_color="2a2a2a", fill_type="solid")
-    header_font = Font(color="FFFFFF", bold=True, size=11)
+    header_fill = PatternFill(start_color="e8e8e8", end_color="e8e8e8", fill_type="solid")
+    header_font = Font(color="000000", bold=True, size=11)
     center_align = Alignment(horizontal="center", vertical="center")
     left_align = Alignment(horizontal="left", vertical="center")
     border_thin = Border(
@@ -1319,10 +1338,14 @@ def export_presenze_excel(request):
     )
 
     # Colori righe
-    fill_o = PatternFill(start_color="D6EAF8", end_color="D6EAF8", fill_type="solid")  # azzurro
+    fill_o = PatternFill(start_color="deedf8", end_color="deedf8", fill_type="solid")  # azzurro
     fill_s = PatternFill(start_color="E8EAED", end_color="E8EAED", fill_type="solid")  # grigio
     fill_p = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")  # giallo
     fill_t = PatternFill(start_color="D4EDDA", end_color="D4EDDA", fill_type="solid")  # verde
+    fill_festivo_header = PatternFill(start_color="e8e8e8", end_color="e8e8e8", fill_type="solid")  # rosso scuro intestazione festivo
+    fill_festivo_cella = PatternFill(start_color="FADBD8", end_color="FADBD8", fill_type="solid")   # rosa chiaro celle festivo
+    fill_weekend_header = PatternFill(start_color="e8e8e8", end_color="e8e8e8", fill_type="solid")  # grigio scuro intestazione weekend
+    fill_weekend_cella = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")   # grigio chiaro celle weekend
 
     # Intestazione: Titolo
     ws_presenze['A1'] = f"Presenze Citius - {MONTHS_IT[mese]} {anno}"
@@ -1330,71 +1353,71 @@ def export_presenze_excel(request):
     ws_presenze['A1'].alignment = left_align
 
     # === LEGENDA (righe 3-5) ===
-    legenda_fill = PatternFill(start_color="2a2a2a", end_color="2a2a2a", fill_type="solid")
-    legenda_font = Font(color="FFFFFF", bold=True, size=10)
+    legenda_fill = PatternFill(start_color="e8e8e8", end_color="e8e8e8", fill_type="solid")
+    legenda_font = Font(color="000000", bold=True, size=10)
 
     # Riga 1 legenda
-    ws_presenze.cell(3, 1, "ROL").fill = legenda_fill
-    ws_presenze.cell(3, 1).font = legenda_font
-    ws_presenze.cell(3, 1).alignment = center_align
-    ws_presenze.cell(3, 1).border = border_thin
-
-    ws_presenze.cell(3, 2, "RL").fill = legenda_fill
+    ws_presenze.cell(3, 2, "ROL").fill = legenda_fill
     ws_presenze.cell(3, 2).font = legenda_font
     ws_presenze.cell(3, 2).alignment = center_align
     ws_presenze.cell(3, 2).border = border_thin
 
-    ws_presenze.cell(3, 3, "Malattia").fill = legenda_fill
+    ws_presenze.cell(3, 3, "RL").fill = legenda_fill
     ws_presenze.cell(3, 3).font = legenda_font
     ws_presenze.cell(3, 3).alignment = center_align
     ws_presenze.cell(3, 3).border = border_thin
 
-    ws_presenze.cell(3, 4, "MA").fill = legenda_fill
+    ws_presenze.cell(3, 4, "Malattia").fill = legenda_fill
     ws_presenze.cell(3, 4).font = legenda_font
     ws_presenze.cell(3, 4).alignment = center_align
     ws_presenze.cell(3, 4).border = border_thin
 
-    # Riga 2 legenda
-    ws_presenze.cell(4, 1, "Exfest").fill = legenda_fill
-    ws_presenze.cell(4, 1).font = legenda_font
-    ws_presenze.cell(4, 1).alignment = center_align
-    ws_presenze.cell(4, 1).border = border_thin
+    ws_presenze.cell(3, 5, "MA").fill = legenda_fill
+    ws_presenze.cell(3, 5).font = legenda_font
+    ws_presenze.cell(3, 5).alignment = center_align
+    ws_presenze.cell(3, 5).border = border_thin
 
-    ws_presenze.cell(4, 2, "PF").fill = legenda_fill
+    # Riga 2 legenda
+    ws_presenze.cell(4, 2, "Exfest").fill = legenda_fill
     ws_presenze.cell(4, 2).font = legenda_font
     ws_presenze.cell(4, 2).alignment = center_align
     ws_presenze.cell(4, 2).border = border_thin
 
-    ws_presenze.cell(4, 3, "P. Lutto").fill = legenda_fill
+    ws_presenze.cell(4, 3, "PF").fill = legenda_fill
     ws_presenze.cell(4, 3).font = legenda_font
     ws_presenze.cell(4, 3).alignment = center_align
     ws_presenze.cell(4, 3).border = border_thin
 
-    ws_presenze.cell(4, 4, "PL").fill = legenda_fill
+    ws_presenze.cell(4, 4, "P. Lutto").fill = legenda_fill
     ws_presenze.cell(4, 4).font = legenda_font
     ws_presenze.cell(4, 4).alignment = center_align
     ws_presenze.cell(4, 4).border = border_thin
 
-    # Riga 3 legenda
-    ws_presenze.cell(5, 1, "Ferie").fill = legenda_fill
-    ws_presenze.cell(5, 1).font = legenda_font
-    ws_presenze.cell(5, 1).alignment = center_align
-    ws_presenze.cell(5, 1).border = border_thin
+    ws_presenze.cell(4, 5, "PL").fill = legenda_fill
+    ws_presenze.cell(4, 5).font = legenda_font
+    ws_presenze.cell(4, 5).alignment = center_align
+    ws_presenze.cell(4, 5).border = border_thin
 
-    ws_presenze.cell(5, 2, "F").fill = legenda_fill
+    # Riga 3 legenda
+    ws_presenze.cell(5, 2, "Ferie").fill = legenda_fill
     ws_presenze.cell(5, 2).font = legenda_font
     ws_presenze.cell(5, 2).alignment = center_align
     ws_presenze.cell(5, 2).border = border_thin
 
-    ws_presenze.cell(5, 3, "P. 104").fill = legenda_fill
+    ws_presenze.cell(5, 3, "F").fill = legenda_fill
     ws_presenze.cell(5, 3).font = legenda_font
     ws_presenze.cell(5, 3).alignment = center_align
     ws_presenze.cell(5, 3).border = border_thin
 
-    ws_presenze.cell(5, 4, "104").fill = legenda_fill
+    ws_presenze.cell(5, 4, "P. 104").fill = legenda_fill
     ws_presenze.cell(5, 4).font = legenda_font
     ws_presenze.cell(5, 4).alignment = center_align
     ws_presenze.cell(5, 4).border = border_thin
+
+    ws_presenze.cell(5, 5, "104").fill = legenda_fill
+    ws_presenze.cell(5, 5).font = legenda_font
+    ws_presenze.cell(5, 5).alignment = center_align
+    ws_presenze.cell(5, 5).border = border_thin
 
     # Intestazione: Giorni (riga 7, dopo la legenda)
     row = 7
@@ -1408,15 +1431,34 @@ def export_presenze_excel(request):
     ws_presenze.cell(row, 2).border = border_thin
 
     col_offset = 3
-    for i, giorno in enumerate(giorni_lavorativi):
+    for i, giorno in enumerate(tutti_giorni_feriali):
+        is_festivo = giorno in giorni_festivi
+        is_weekend = giorno.weekday() >= 5
+        if is_festivo:
+            fill_header = fill_festivo_header
+        elif is_weekend:
+            fill_header = fill_weekend_header
+        else:
+            fill_header = header_fill
         cell = ws_presenze.cell(row, col_offset + i, giorno.day)
         cell.font = header_font
-        cell.fill = header_fill
+        cell.fill = fill_header
         cell.alignment = center_align
         cell.border = border_thin
+        # Aggiunge commento con nome della festività
+        if is_festivo:
+            try:
+                from openpyxl.comments import Comment
+                nome_fest = festivita_dict.get(giorno, "Festivo")
+                comment = Comment(nome_fest, "Sistema")
+                comment.width = 160
+                comment.height = 40
+                cell.comment = comment
+            except Exception:
+                pass
 
     # Colonna totale
-    tot_col = col_offset + len(giorni_lavorativi)
+    tot_col = col_offset + len(tutti_giorni_feriali)
     ws_presenze.cell(row, tot_col, "Tot.").font = header_font
     ws_presenze.cell(row, tot_col).fill = header_fill
     ws_presenze.cell(row, tot_col).alignment = center_align
@@ -1461,8 +1503,12 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, 2).border = border_thin
 
         for i, val in enumerate(r['O']):
-            cell = ws_presenze.cell(current_row, col_offset + i, val)
-            cell.fill = fill_o
+            giorno_i = tutti_giorni_feriali[i]
+            is_festivo = giorno_i in giorni_festivi
+            is_weekend = giorno_i.weekday() >= 5
+            fill_cella = fill_festivo_cella if is_festivo else (fill_weekend_cella if is_weekend else fill_o)
+            cell = ws_presenze.cell(current_row, col_offset + i, "" if val is None else val)
+            cell.fill = fill_cella
             cell.alignment = center_align
             cell.border = border_thin
 
@@ -1477,8 +1523,12 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, 2).border = border_thin
 
         for i, val in enumerate(r['S']):
-            cell = ws_presenze.cell(current_row, col_offset + i, val)
-            cell.fill = fill_s
+            giorno_i = tutti_giorni_feriali[i]
+            is_festivo = giorno_i in giorni_festivi
+            is_weekend = giorno_i.weekday() >= 5
+            fill_cella = fill_festivo_cella if is_festivo else (fill_weekend_cella if is_weekend else fill_s)
+            cell = ws_presenze.cell(current_row, col_offset + i, "" if val is None else val)
+            cell.fill = fill_cella
             cell.alignment = center_align
             cell.border = border_thin
 
@@ -1493,8 +1543,12 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, 2).border = border_thin
 
         for i, val in enumerate(r['P']):
-            cell = ws_presenze.cell(current_row, col_offset + i, val)
-            cell.fill = fill_p
+            giorno_i = tutti_giorni_feriali[i]
+            is_festivo = giorno_i in giorni_festivi
+            is_weekend = giorno_i.weekday() >= 5
+            fill_cella = fill_festivo_cella if is_festivo else (fill_weekend_cella if is_weekend else fill_p)
+            cell = ws_presenze.cell(current_row, col_offset + i, "" if val is None else val)
+            cell.fill = fill_cella
             cell.alignment = center_align
             cell.border = border_thin
 
@@ -1508,8 +1562,12 @@ def export_presenze_excel(request):
         ws_presenze.cell(current_row, 2).border = border_thin
 
         for i, val in enumerate(r['T']):
-            cell = ws_presenze.cell(current_row, col_offset + i, val)
-            cell.fill = fill_t
+            giorno_i = tutti_giorni_feriali[i]
+            is_festivo = giorno_i in giorni_festivi
+            is_weekend = giorno_i.weekday() >= 5
+            fill_cella = fill_festivo_cella if is_festivo else (fill_weekend_cella if is_weekend else fill_t)
+            cell = ws_presenze.cell(current_row, col_offset + i, "" if val is None else val)
+            cell.fill = fill_cella
             cell.alignment = center_align
             cell.border = border_thin
 
@@ -1524,7 +1582,7 @@ def export_presenze_excel(request):
     # Larghezza colonne automatica (A più larga per nome + note dipendente)
     ws_presenze.column_dimensions['A'].width = 35  # Aumentata per ospitare note (es. "parcheggio € 50,00")
     ws_presenze.column_dimensions['B'].width = 5
-    for i in range(len(giorni_lavorativi) + 1):
+    for i in range(len(tutti_giorni_feriali) + 1):
         ws_presenze.column_dimensions[get_column_letter(col_offset + i)].width = 6
 
     # === FOGLIO 2: SALDI ORE ===

@@ -23,7 +23,8 @@
       "Bash(find:*)",
       "Read(/opt/screenshoot/**)",
       "Read(//opt/screenshoot/**)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(python3:*)"
     ],
     "deny": []
   }
