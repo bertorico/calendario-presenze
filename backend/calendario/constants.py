@@ -15,6 +15,7 @@ LEAVE_TYPES = [
     ('lutto', 'Permesso Lutto'),
     ('104', '104'),
     ('straordinario', 'Straordinario'),
+    ('studio', 'Permesso Studio'),
 ]
 
 # Solo per SaldoOre (esclude straordinario)
@@ -22,6 +23,7 @@ BALANCE_TYPES = [
     ('rol', 'ROL'),
     ('exfest', 'Ex Festività'),
     ('ferie', 'Ferie'),
+    ('studio', 'Permesso Studio'),
 ]
 
 # === SMART WORKING ===
@@ -89,6 +91,10 @@ STATS_CACHE_TIMEOUT = 1800    # 30 minuti
 # Soglie per segnalazioni
 FERIE_SOGLIA_ALTA = 100  # Ore di ferie accumulate considerate "tante"
 FERIE_SOGLIA_BASSA = 10  # Ore di ferie sotto le quali avvertire
+
+# === PERMESSO STUDIO ===
+PERMESSO_STUDIO_ORE_ANNUE_DEFAULT = Decimal('90')
+PERMESSO_STUDIO_ANNI_DEFAULT = 3
 
 # === ORIGINE SALDI ===
 ORIGINE_SALDO_CHOICES = [

@@ -5,6 +5,7 @@ from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta, datetime, time
 from decimal import Decimal, getcontext
+from pyexpat.errors import messages
 
 # === Django Core ===
 from django.contrib.auth.decorators import login_required
@@ -438,7 +439,7 @@ def calcola_presenze_mese(request):
             permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
             # ore di permesso (ferie/exfest/rol/malattia/lutto/104) e straordinario
-            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104"])
+            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104", "studio"])
             ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
 
             # ore effettivamente lavorate
@@ -458,7 +459,8 @@ def calcola_presenze_mese(request):
                     "PF" if p.leave_type == "exfest" else
                     "MA" if p.leave_type == "malattia" else
                     "PL" if p.leave_type == "lutto" else
-                    "104" if p.leave_type == "104" else ""
+                    "104" if p.leave_type == "104" else
+                    "PS" if p.leave_type == "studio" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
                 righe["P"].append(label)
@@ -560,7 +562,7 @@ class SaldoInizialeView(LoginRequiredMixin, UserPassesTestMixin, View):
                 dipendenti = Employee.objects.filter(user=request.user)
 
             # 2) creo o copio i SaldoOre per ogni dipendente e tipo
-            tipi = ['rol', 'exfest', 'ferie']
+            tipi = ['rol', 'exfest', 'ferie', 'studio']
             for emp in dipendenti:
                 for tipo in tipi:
                     saldo_obj, created = SaldoOre.objects.get_or_create(
@@ -808,7 +810,7 @@ def riporta_saldi_dicembre_gennaio(request):
                     saldi_dicembre = BalanceService.get_current_balance(emp, anno, 12)
 
                     # Per ogni tipo di saldo (rol, exfest, ferie)
-                    for tipo in ['rol', 'exfest', 'ferie']:
+                    for tipo in ['rol', 'exfest', 'ferie', 'studio']:
                         # Ottieni il saldo finale di Dicembre
                         saldo_fine_dicembre = saldi_dicembre.get(tipo, {}).get('fine', Decimal('0'))
 
@@ -1272,7 +1274,7 @@ def export_presenze_excel(request):
             ore_std = emp.ore_giornaliere
             permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
-            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104"])
+            ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104", "studio"])
             ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
 
             ore_lavorate = round(max(0, ore_std - ore_perm), 1)
@@ -1289,7 +1291,8 @@ def export_presenze_excel(request):
                     "PF" if p.leave_type == "exfest" else
                     "MA" if p.leave_type == "malattia" else
                     "PL" if p.leave_type == "lutto" else
-                    "104" if p.leave_type == "104" else ""
+                    "104" if p.leave_type == "104" else
+                    "PS" if p.leave_type == "studio" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
                 righe["P"].append(label)
@@ -1419,8 +1422,19 @@ def export_presenze_excel(request):
     ws_presenze.cell(5, 5).alignment = center_align
     ws_presenze.cell(5, 5).border = border_thin
 
-    # Intestazione: Giorni (riga 7, dopo la legenda)
-    row = 7
+    # Riga 4 legenda
+    ws_presenze.cell(6, 2, "P. Studio").fill = legenda_fill
+    ws_presenze.cell(6, 2).font = legenda_font
+    ws_presenze.cell(6, 2).alignment = center_align
+    ws_presenze.cell(6, 2).border = border_thin
+
+    ws_presenze.cell(6, 3, "PS").fill = legenda_fill
+    ws_presenze.cell(6, 3).font = legenda_font
+    ws_presenze.cell(6, 3).alignment = center_align
+    ws_presenze.cell(6, 3).border = border_thin
+
+    # Intestazione: Giorni (riga 8, dopo la legenda)
+    row = 8
     ws_presenze.cell(row, 1, "Dipendente").font = header_font
     ws_presenze.cell(row, 1).fill = header_fill
     ws_presenze.cell(row, 1).alignment = center_align
@@ -1599,7 +1613,8 @@ def export_presenze_excel(request):
         "Dipendente",
         "ROL Anno Pr", "ROL Maturate", "ROL Godute", "ROL Fine",
         "ExFest Anno Pr", "ExFest Maturate", "ExFest Godute", "ExFest Fine",
-        "Ferie Anno Pr", "Ferie Maturate", "Ferie Godute", "Ferie Fine"
+        "Ferie Anno Pr", "Ferie Maturate", "Ferie Godute", "Ferie Fine",
+        "P.Studio Anno Pr", "P.Studio Maturate", "P.Studio Godute", "P.Studio Fine"
     ]
 
     border_thick_left = Border(
@@ -1616,7 +1631,7 @@ def export_presenze_excel(request):
         cell.alignment = center_align
 
         # Bordo spesso per separatori
-        if col_idx in [1, 2, 6, 10]:
+        if col_idx in [1, 2, 6, 10, 14]:
             cell.border = border_thick_left
         else:
             cell.border = border_thin
@@ -1630,7 +1645,8 @@ def export_presenze_excel(request):
             dipendente_nome,
             float(r['inizio_rol']), float(r['maturate_rol']), float(r['goduto_rol']), float(r['fine_rol']),
             float(r['inizio_exfest']), float(r['maturate_exfest']), float(r['goduto_exfest']), float(r['fine_exfest']),
-            float(r['inizio_ferie']), float(r['maturate_ferie']), float(r['goduto_ferie']), float(r['fine_ferie'])
+            float(r['inizio_ferie']), float(r['maturate_ferie']), float(r['goduto_ferie']), float(r['fine_ferie']),
+            float(r['inizio_studio']), float(r['maturate_studio']), float(r['goduto_studio']), float(r['fine_studio'])
         ]
 
         for col_idx, value in enumerate(row_data, start=1):
@@ -1646,7 +1662,7 @@ def export_presenze_excel(request):
                     cell.number_format = '0.00'
 
                 # Bordo spesso per separatori
-                if col_idx in [2, 6, 10]:
+                if col_idx in [2, 6, 10, 14]:
                     cell.border = border_thick_left
                 else:
                     cell.border = border_thin
@@ -1655,11 +1671,11 @@ def export_presenze_excel(request):
 
     # Larghezza colonne saldi
     ws_saldi.column_dimensions['A'].width = 25
-    for col_idx in range(2, 14):
+    for col_idx in range(2, 18):
         ws_saldi.column_dimensions[get_column_letter(col_idx)].width = 12
 
     # Freeze panes (blocca legenda + intestazioni)
-    ws_presenze.freeze_panes = 'A8'  # Blocca fino alla riga 7 (legenda + intestazione)
+    ws_presenze.freeze_panes = 'A9'  # Blocca fino alla riga 8 (legenda + intestazione)
     ws_saldi.freeze_panes = 'A4'
 
     # 4) Genera response HTTP
@@ -1699,6 +1715,7 @@ def simulazione_permessi_pdf(request):
             ore_rol_simulate = form.cleaned_data.get('ore_rol_simulate') or Decimal('0')
             ore_exfest_simulate = form.cleaned_data.get('ore_exfest_simulate') or Decimal('0')
             ore_ferie_simulate = form.cleaned_data.get('ore_ferie_simulate') or Decimal('0')
+            ore_studio_simulate = form.cleaned_data.get('ore_studio_simulate') or Decimal('0')
 
             # Calcolo lista di mesi da elaborare
             mesi_da_elaborare = []
@@ -1784,7 +1801,7 @@ def simulazione_permessi_pdf(request):
                         ore_std = emp.ore_giornaliere
                         permessi_giorno = permessi_map[emp.id].get(giorno, [])
 
-                        ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104"])
+                        ore_perm = sum(float(p.hours) for p in permessi_giorno if p.leave_type in ["ferie", "exfest", "rol", "malattia", "lutto", "104", "studio"])
                         ore_extra = sum(float(p.hours) for p in permessi_giorno if p.leave_type == "straordinario")
 
                         ore_lavorate = round(max(0, ore_std - ore_perm), 1)
@@ -1802,7 +1819,8 @@ def simulazione_permessi_pdf(request):
                                 "PF" if p.leave_type == "exfest" else
                                 "MA" if p.leave_type == "malattia" else
                                 "PL" if p.leave_type == "lutto" else
-                                "104" if p.leave_type == "104" else ""
+                                "104" if p.leave_type == "104" else
+                                "PS" if p.leave_type == "studio" else ""
                                 for p in permessi_giorno if p.leave_type != "straordinario"
                             )
                             righe["P"].append(label)
@@ -1827,23 +1845,15 @@ def simulazione_permessi_pdf(request):
                     saldi['rol']['godute'] = Decimal(str(saldi['rol']['godute'])) + ore_rol_simulate
                     saldi['exfest']['godute'] = Decimal(str(saldi['exfest']['godute'])) + ore_exfest_simulate
                     saldi['ferie']['godute'] = Decimal(str(saldi['ferie']['godute'])) + ore_ferie_simulate
+                    saldi['studio']['godute'] = Decimal(str(saldi['studio']['godute'])) + ore_studio_simulate
 
                     # Ricalcolo saldo finale con ore simulate
-                    saldi['rol']['fine'] = (
-                        Decimal(str(saldi['rol']['inizio'])) +
-                        Decimal(str(saldi['rol']['maturate'])) -
-                        saldi['rol']['godute']
-                    )
-                    saldi['exfest']['fine'] = (
-                        Decimal(str(saldi['exfest']['inizio'])) +
-                        Decimal(str(saldi['exfest']['maturate'])) -
-                        saldi['exfest']['godute']
-                    )
-                    saldi['ferie']['fine'] = (
-                        Decimal(str(saldi['ferie']['inizio'])) +
-                        Decimal(str(saldi['ferie']['maturate'])) -
-                        saldi['ferie']['godute']
-                    )
+                    for tipo_sim in ['rol', 'exfest', 'ferie', 'studio']:
+                        saldi[tipo_sim]['fine'] = (
+                            Decimal(str(saldi[tipo_sim]['inizio'])) +
+                            Decimal(str(saldi[tipo_sim]['maturate'])) -
+                            saldi[tipo_sim]['godute']
+                        )
 
                     for tipo, vals in saldi.items():
                         righe[f"inizio_{tipo}"] = vals['inizio']
@@ -1868,8 +1878,9 @@ def simulazione_permessi_pdf(request):
             giorni_rol_simulate = (ore_rol_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
             giorni_exfest_simulate = (ore_exfest_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
             giorni_ferie_simulate = (ore_ferie_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
+            giorni_studio_simulate = (ore_studio_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
 
-            totale_ore_simulate = ore_rol_simulate + ore_exfest_simulate + ore_ferie_simulate
+            totale_ore_simulate = ore_rol_simulate + ore_exfest_simulate + ore_ferie_simulate + ore_studio_simulate
             totale_giorni_simulate = (totale_ore_simulate / ORE_PER_GIORNO).quantize(Decimal('0.01'))
 
             # Rendering template HTML per PDF
@@ -1878,9 +1889,11 @@ def simulazione_permessi_pdf(request):
                 'ore_rol_simulate': ore_rol_simulate,
                 'ore_exfest_simulate': ore_exfest_simulate,
                 'ore_ferie_simulate': ore_ferie_simulate,
+                'ore_studio_simulate': ore_studio_simulate,
                 'giorni_rol_simulate': giorni_rol_simulate,
                 'giorni_exfest_simulate': giorni_exfest_simulate,
                 'giorni_ferie_simulate': giorni_ferie_simulate,
+                'giorni_studio_simulate': giorni_studio_simulate,
                 'totale_ore_simulate': totale_ore_simulate,
                 'totale_giorni_simulate': totale_giorni_simulate,
                 'data_generazione': datetime.now().strftime('%d/%m/%Y %H:%M')

@@ -64,6 +64,12 @@
                 <td class="border-left-thick">P. 104</td>
                 <td>104</td>
               </tr>
+              <tr>
+                <td>P. Studio</td>
+                <td>PS</td>
+                <td class="border-left-thick"></td>
+                <td></td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -250,6 +256,13 @@
                                     </label>
                                     <input type="number" name="ore_ferie_simulate" id="id_ore_ferie_simulate" value="0" step="0.5" min="0" class="form-control" placeholder="0.00">
                                 </div>
+
+                                <div class="mb-3">
+                                    <label for="id_ore_studio_simulate" class="form-label bianco">
+                                        Ore P. Studio <span class="badge bg-info">PS</span>
+                                    </label>
+                                    <input type="number" name="ore_studio_simulate" id="id_ore_studio_simulate" value="0" step="0.5" min="0" class="form-control" placeholder="0.00">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -368,6 +381,7 @@
             <th colspan="4" class="border-left-thick" id="intestazione-ref">ROL</th>
             <th colspan="4" class="border-left-thick" id="intestazione-ref">Ex Festività</th>
             <th colspan="4" class="border-left-thick" id="intestazione-ref">Ferie</th>
+            <th colspan="4" class="border-left-thick" id="intestazione-ref">P. Studio</th>
           </tr>
           <!-- Seconda riga: i quattro campi per ogni tipo -->
         <tr>
@@ -385,6 +399,11 @@
         <th><a href="#" class="sortable" data-col="10">Maturate {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
         <th><a href="#" class="sortable" data-col="11">Godute {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
         <th><a href="#" class="sortable" data-col="12">Fine {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+
+        <th class="border-left-thick"><a href="#" class="sortable" data-col="13">Anno Pr {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="14">Maturate {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="15">Godute {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
+        <th><a href="#" class="sortable" data-col="16">Fine {% if user.is_superuser %}<span>⇅</span>{% endif %}</a></th>
         </tr>
         </thead>
         <tbody>
@@ -410,6 +429,12 @@
               <td>{{ r.maturate_ferie|truncate_dec }}</td>
               <td>{{ r.goduto_ferie|truncate_dec }}</td>
               <td>{{ r.fine_ferie|truncate_dec }}</td>
+
+              <!-- Permesso Studio -->
+              <td class="border-left-thick">{{ r.inizio_studio|truncate_dec }}</td>
+              <td>{{ r.maturate_studio|truncate_dec }}</td>
+              <td>{{ r.goduto_studio|truncate_dec }}</td>
+              <td>{{ r.fine_studio|truncate_dec }}</td>
             </tr>
           {% endfor %}
         </tbody>

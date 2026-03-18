@@ -4,7 +4,8 @@ from .models import Employee, PermessiRichiesta, SmartWorkingSchedule, SmartWork
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ('user', 'data_assunzione')
+    list_display = ('user', 'data_assunzione', 'permesso_studio_attivo')
+    list_filter = ('permesso_studio_attivo',)
 
 
 

@@ -388,6 +388,20 @@ class SimulazionePermessiForm(forms.Form):
         })
     )
 
+    ore_studio_simulate = forms.DecimalField(
+        label="Ore P. Studio simulate",
+        max_digits=10,
+        decimal_places=2,
+        initial=0,
+        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.5',
+            'min': '0',
+            'placeholder': '0.00'
+        })
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from .constants import MONTHS_IT

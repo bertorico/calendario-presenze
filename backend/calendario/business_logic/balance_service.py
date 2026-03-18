@@ -55,6 +55,7 @@ class BalanceService:
                     'rol': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
                     'exfest': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
                     'ferie': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
+                    'studio': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
                 }
         
         return saldi

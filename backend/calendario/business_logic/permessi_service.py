@@ -116,7 +116,7 @@ class PermessiService:
         try:
             for giorno in cls.daterange(data_inizio, data_fine):
                 # Salta weekend e festività per alcuni tipi di permesso
-                if leave_type in ['ferie', 'rol', 'exfest', '104'] and not cls._is_giorno_lavorativo(giorno):
+                if leave_type in ['ferie', 'rol', 'exfest', '104', 'studio'] and not cls._is_giorno_lavorativo(giorno):
                     continue
                 
                 # Verifica sovrapposizioni

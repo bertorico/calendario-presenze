@@ -24,7 +24,7 @@
       "Read(/opt/screenshoot/**)",
       "Read(//opt/screenshoot/**)",
       "Bash(python:*)",
-      "Bash(python3:*)"
+      "Bash(grep -n \"MONTHS_IT\" backend/calendario/*.py)"
     ],
     "deny": []
   }

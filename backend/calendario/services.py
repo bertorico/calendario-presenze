@@ -176,7 +176,7 @@ class BalanceCalculator:
         """
         risultati = {}
 
-        for tipo in ['rol', 'exfest', 'ferie']:
+        for tipo in ['rol', 'exfest', 'ferie', 'studio']:
             # 1. Anno Precedente (FISSO per tutto l'anno)
             anno_pr = self.get_anno_precedente(tipo)
 

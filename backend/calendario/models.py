@@ -10,7 +10,8 @@ from decimal import Decimal
 from .constants import (
     LEAVE_TYPES, BALANCE_TYPES, SMART_WORKING_CHOICES, GIORNI_SETTIMANA,
     PAUSA_PRANZO_INIZIO, PAUSA_PRANZO_FINE, ORARIO_STANDARD,
-    MIN_PART_TIME, MAX_PART_TIME, DEFAULT_PART_TIME, ORIGINE_SALDO_CHOICES
+    MIN_PART_TIME, MAX_PART_TIME, DEFAULT_PART_TIME, ORIGINE_SALDO_CHOICES,
+    PERMESSO_STUDIO_ORE_ANNUE_DEFAULT, PERMESSO_STUDIO_ANNI_DEFAULT
 )
 from .validators import validate_orario_lavoro, validate_data_permesso
 
@@ -37,6 +38,19 @@ class Employee(models.Model):
     orario_fine_mattina   = models.TimeField(default=ORARIO_STANDARD['mattina_fine'])
     orario_inizio_pom     = models.TimeField(default=ORARIO_STANDARD['pomeriggio_inizio'])
     orario_fine_pom       = models.TimeField(default=ORARIO_STANDARD['pomeriggio_fine'])
+
+    # Permesso studio
+    permesso_studio_attivo = models.BooleanField(default=False)
+    permesso_studio_ore_annue = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=PERMESSO_STUDIO_ORE_ANNUE_DEFAULT,
+    )
+    permesso_studio_anni = models.IntegerField(
+        default=PERMESSO_STUDIO_ANNI_DEFAULT,
+        validators=[MinValueValidator(1), MaxValueValidator(10)],
+    )
+    permesso_studio_data_inizio = models.DateField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.user.get_full_name()}"
