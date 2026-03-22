@@ -2,6 +2,7 @@
 Task Celery per operazioni in background.
 """
 
+import os
 from datetime import date
 from decimal import Decimal
 import logging
@@ -16,8 +17,8 @@ from .business_logic.email_service import EmailService
 logger = logging.getLogger('calendario')
 
 
-@shared_task
-def invia_promemoria_ferie_accumulate():
+@shared_task(bind=True, max_retries=3, time_limit=300, soft_time_limit=250)
+def invia_promemoria_ferie_accumulate(self):
     """
     Task giornaliero per inviare promemoria delle ferie accumulate.
     Esegui con: celery -A app beat -l info
@@ -57,7 +58,7 @@ def invia_promemoria_ferie_accumulate():
         raise
 
 
-@shared_task
+@shared_task(time_limit=120, soft_time_limit=100)
 def pulisci_cache_vecchia():
     """
     Task per pulire la cache vecchia e ottimizzare le performance.
@@ -82,7 +83,7 @@ def pulisci_cache_vecchia():
         raise
 
 
-@shared_task
+@shared_task(time_limit=600, soft_time_limit=550)
 def ricalcola_saldi_tutti_dipendenti():
     """
     Task per ricalcolare tutti i saldi (utile dopo modifiche massive).
@@ -116,7 +117,7 @@ def ricalcola_saldi_tutti_dipendenti():
         raise
 
 
-@shared_task
+@shared_task(time_limit=300, soft_time_limit=250)
 def backup_dati_importante():
     """
     Task per backup periodico dei dati importanti.
@@ -127,7 +128,9 @@ def backup_dati_importante():
         import os
         
         # Backup del database
-        backup_file = f"/tmp/calendario_backup_{date.today().strftime('%Y%m%d')}.json"
+        backup_dir = os.getenv('BACKUP_DIR', '/app/backups')
+        os.makedirs(backup_dir, exist_ok=True)
+        backup_file = os.path.join(backup_dir, f"calendario_backup_{date.today().strftime('%Y%m%d')}.json")
         
         out = StringIO()
         call_command('dumpdata', 'calendario', format='json', stdout=out)

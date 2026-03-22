@@ -56,8 +56,13 @@ class PermessiForm(forms.ModelForm):
         ora_inizio = cleaned_data.get("ora_inizio")
         ora_fine = cleaned_data.get("ora_fine")
         
-        # Le validazioni ora sono gestite dal widget Select stesso
-        # che permette solo valori 00 e 30
+        # Validazione server-side: minuti solo 00 o 30
+        if ora_inizio and ora_inizio.minute not in (0, 30):
+            self.add_error('ora_inizio', "I minuti devono essere 00 o 30")
+        if ora_fine and ora_fine.minute not in (0, 30):
+            self.add_error('ora_fine', "I minuti devono essere 00 o 30")
+
+        return cleaned_data
 
     class Meta:
         model = PermessiRichiesta
@@ -317,6 +322,12 @@ class PermessiMassiviForm(forms.Form):
             raise forms.ValidationError(
                 "L'ora di fine deve essere successiva all'ora di inizio"
             )
+
+        # Validazione server-side: minuti solo 00 o 30
+        if ora_inizio and ora_inizio.minute not in (0, 30):
+            self.add_error('ora_inizio', "I minuti devono essere 00 o 30")
+        if ora_fine and ora_fine.minute not in (0, 30):
+            self.add_error('ora_fine', "I minuti devono essere 00 o 30")
 
         return cleaned_data
 

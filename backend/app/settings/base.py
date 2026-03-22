@@ -16,6 +16,9 @@ MEDIA_URL = '/media/'
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv('SECRET_KEY', 'unsafe-default-key')
+if SECRET_KEY == 'unsafe-default-key' and os.getenv('DEBUG', 'False') != 'True':
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('SECRET_KEY must be set in production (DEBUG=False)')
 
 # Application definition
 INSTALLED_APPS = [
@@ -71,6 +74,7 @@ DATABASES = {
         'PASSWORD': os.getenv('DATABASE_PASSWORD'),
         'HOST': os.getenv('DATABASE_HOST'),
         'PORT': os.getenv('DATABASE_PORT', '5432'),
+        'CONN_MAX_AGE': 600,
     }
 }
 

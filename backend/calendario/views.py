@@ -5,9 +5,8 @@ from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta, datetime, time
 from decimal import Decimal, getcontext
-from pyexpat.errors import messages
-
 # === Django Core ===
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.models import User
@@ -298,6 +297,15 @@ class PermessoDeleteView(LoginRequiredMixin, DeleteView):
         if self.request.user.is_superuser:
             return PermessiRichiesta.objects.all()
         return PermessiRichiesta.objects.filter(employee__user=self.request.user)
+
+    def form_valid(self, form):
+        permesso = self.get_object()
+        employee = permesso.employee
+        year = permesso.date.year
+        response = super().form_valid(form)
+        BalanceService.invalidate_cache(employee, year)
+        return response
+
     def get_success_url(self):
         return reverse('calendar_month')
 
@@ -319,8 +327,17 @@ def elimina_permessi_multipli(request):
         if not request.user.is_superuser:
             queryset = queryset.filter(employee__user=request.user)
         
+        # Raccogli employee/anno per invalidare cache dopo delete
+        cache_targets = set()
+        for p in queryset.select_related('employee'):
+            cache_targets.add((p.employee, p.date.year))
+
         deleted_count = queryset.count()
         queryset.delete()
+
+        # Invalida cache saldi per ogni dipendente/anno coinvolto
+        for employee, year in cache_targets:
+            BalanceService.invalidate_cache(employee, year)
         
         # Log dell'operazione
         import logging

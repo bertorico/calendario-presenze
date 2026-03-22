@@ -11,9 +11,10 @@ from django.core.exceptions import ValidationError
 
 from ..models import PermessiRichiesta, Employee, Festivita
 from ..exceptions import (
-    SaldoInsufficienteError, PermessoSovrappostoError, 
+    SaldoInsufficienteError, PermessoSovrappostoError,
     CalendarioException
 )
+from ..utils import load_festivita, is_giorno_lavorativo, calcola_giorni_lavorativi
 from .email_service import EmailService
 
 logger = logging.getLogger('calendario')
@@ -92,31 +93,14 @@ class PermessiService:
         Estrae la logica da PermessiAddView.form_valid.
         """
         permessi_creati = []
-        ore_totali = 0
-        
-        # Calcola ore totali richieste per verifica saldo
-        giorni_lavorativi = cls._get_giorni_lavorativi(data_inizio, data_fine)
-        if giorni_lavorativi:
-            # Stima ore per giorno lavorativo
-            dummy_permesso = PermessiRichiesta(
-                employee=employee,
-                date=data_inizio,
-                ora_inizio=ora_inizio,
-                ora_fine=ora_fine,
-                leave_type=leave_type
-            )
-            dummy_permesso.save()  # Per calcolare le ore
-            ore_per_giorno = dummy_permesso.hours
-            dummy_permesso.delete()
-            
-            ore_totali = ore_per_giorno * len(giorni_lavorativi)
-        
-        # Nota: Non verifichiamo più il saldo disponibile - permettiamo saldi negativi
-        
+
+        # Carica festività una sola volta per evitare N+1 query
+        festivita_cache = load_festivita()
+
         try:
             for giorno in cls.daterange(data_inizio, data_fine):
                 # Salta weekend e festività per alcuni tipi di permesso
-                if leave_type in ['ferie', 'rol', 'exfest', '104', 'studio'] and not cls._is_giorno_lavorativo(giorno):
+                if leave_type in ['ferie', 'rol', 'exfest', '104', 'studio'] and not is_giorno_lavorativo(giorno, festivita_cache):
                     continue
                 
                 # Verifica sovrapposizioni
@@ -151,33 +135,17 @@ class PermessiService:
             raise CalendarioException(f"Errore nella creazione dei permessi: {str(e)}")
     
     @classmethod
-    def _get_giorni_lavorativi(cls, data_inizio, data_fine):
+    def _get_giorni_lavorativi(cls, data_inizio, data_fine, festivita_cache=None):
         """Restituisce solo i giorni lavorativi nel range."""
+        if festivita_cache is None:
+            festivita_cache = load_festivita()
         giorni = []
         for giorno in cls.daterange(data_inizio, data_fine):
-            if cls._is_giorno_lavorativo(giorno):
+            if is_giorno_lavorativo(giorno, festivita_cache):
                 giorni.append(giorno)
         return giorni
-    
-    @classmethod
-    def _is_giorno_lavorativo(cls, data):
-        """Verifica se un giorno è lavorativo (lun-ven, non festivo)."""
-        # Weekend
-        if data.weekday() >= 5:
-            return False
-        
-        # Festività
-        festivita = Festivita.objects.all()
-        for fest in festivita:
-            if fest.ricorrente:
-                if fest.data.month == data.month and fest.data.day == data.day:
-                    return False
-            elif fest.data == data:
-                return False
-        
-        return True
-    
+
     @classmethod
     def calcola_giorni_lavorativi_permesso(cls, data_inizio, data_fine):
         """Calcola il numero di giorni lavorativi per un permesso."""
-        return len(cls._get_giorni_lavorativi(data_inizio, data_fine))
+        return calcola_giorni_lavorativi(data_inizio, data_fine)

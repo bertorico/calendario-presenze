@@ -1,6 +1,6 @@
-# calendario/services.py
+# calendario/utils.py
 
-from datetime import date
+from datetime import date, timedelta
 from calendar import monthrange
 from decimal import Decimal, getcontext
 from django.db.models import Sum
@@ -8,6 +8,59 @@ from .models import SaldoOre, PermessiRichiesta, Employee
 
 
 getcontext().prec = 10
+
+
+def load_festivita():
+    """
+    Carica tutte le festività dal DB una sola volta.
+    Ritorna (set di date specifiche, set di tuple (month, day) ricorrenti).
+    """
+    from .models import Festivita
+    date_specifiche = set()
+    ricorrenti = set()
+    for fest in Festivita.objects.all():
+        if fest.ricorrente:
+            ricorrenti.add((fest.data.month, fest.data.day))
+        else:
+            date_specifiche.add(fest.data)
+    return date_specifiche, ricorrenti
+
+
+def is_giorno_lavorativo(data, festivita_cache=None):
+    """
+    Verifica se un giorno è lavorativo (lun-ven, non festivo).
+    Se festivita_cache è fornito, evita query al DB.
+    festivita_cache = (set di date specifiche, set di tuple (month, day) ricorrenti)
+    """
+    if data.weekday() >= 5:
+        return False
+
+    if festivita_cache is None:
+        festivita_cache = load_festivita()
+
+    date_specifiche, ricorrenti = festivita_cache
+    if data in date_specifiche:
+        return False
+    if (data.month, data.day) in ricorrenti:
+        return False
+
+    return True
+
+
+def calcola_giorni_lavorativi(data_inizio, data_fine, festivita_cache=None):
+    """
+    Conta i giorni lavorativi in un range, escludendo weekend e festività.
+    """
+    if festivita_cache is None:
+        festivita_cache = load_festivita()
+
+    count = 0
+    current = data_inizio
+    while current <= data_fine:
+        if is_giorno_lavorativo(current, festivita_cache):
+            count += 1
+        current += timedelta(days=1)
+    return count
 
 def calcola_ore_maturate_mese(emp: Employee, tipo: str, anno: int = None, mese: int = None) -> Decimal:
     """

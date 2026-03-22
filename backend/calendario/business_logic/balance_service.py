@@ -9,6 +9,7 @@ from decimal import Decimal
 from django.core.cache import cache
 
 from ..models import Employee
+from ..services import BalanceCalculator
 from ..constants import DEFAULT_CACHE_TIMEOUT, STATS_CACHE_TIMEOUT, FERIE_SOGLIA_ALTA
 
 logger = logging.getLogger('calendario')
@@ -36,10 +37,6 @@ class BalanceService:
         if saldi is None:
             # Calcola saldi usando il servizio esistente
             try:
-                # Import diretto dal file services.py
-                import importlib
-                services_module = importlib.import_module('calendario.services')
-                BalanceCalculator = services_module.BalanceCalculator
                 bal = BalanceCalculator(employee, year, month)
                 saldi = bal.calculate()
                 
@@ -49,14 +46,8 @@ class BalanceService:
                 logger.debug(f"Calcolati saldi per {employee.user.username}: {saldi}")
                 
             except Exception as e:
-                logger.error(f"Errore calcolo saldi per {employee.user.username}: {e}")
-                # Fallback: saldi vuoti
-                saldi = {
-                    'rol': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
-                    'exfest': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
-                    'ferie': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
-                    'studio': {'inizio': 0, 'maturate': 0, 'godute': 0, 'fine': 0},
-                }
+                logger.error(f"Errore calcolo saldi per {employee.user.username}: {e}", exc_info=True)
+                raise
         
         return saldi
     
@@ -90,7 +81,7 @@ class BalanceService:
                 'ferie_totali': Decimal('0'),
                 'rol_totali': Decimal('0'),
                 'exfest_totali': Decimal('0'),
-                'dipendenti_saldi_bassi': []
+                'dipendenti_ferie_accumulate': []
             }
             
             try:
@@ -109,7 +100,7 @@ class BalanceService:
                     ferie_saldo = saldi.get('ferie', {}).get('fine', 0)
                     soglia_alta = int(os.getenv('FERIE_SOGLIA_ALTA', FERIE_SOGLIA_ALTA))
                     if ferie_saldo > soglia_alta:  # Soglia configurabile per ferie accumulate
-                        stats['dipendenti_saldi_bassi'].append({
+                        stats['dipendenti_ferie_accumulate'].append({
                             'nome': emp.user.get_full_name(),
                             'ferie': ferie_saldo
                         })

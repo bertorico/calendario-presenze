@@ -46,16 +46,26 @@ if [ -n "${REDIS_URL}" ]; then
     wait_for_service "$REDIS_HOST" "$REDIS_PORT" "Redis"
 fi
 
-# 🆕 CREA IL PROGETTO DJANGO SE NON ESISTE
+# 🆕 CREA IL PROGETTO DJANGO SE NON ESISTE (solo in development)
 if [ ! -f manage.py ]; then
-    log "⚙️ Nessun progetto Django trovato. Creo un nuovo progetto..."
-    django-admin startproject app .
+    if [ "$DEBUG" = "True" ]; then
+        log "⚙️ Nessun progetto Django trovato. Creo un nuovo progetto..."
+        django-admin startproject app .
+    else
+        log "❌ Progetto Django non trovato. Aborting in produzione."
+        exit 1
+    fi
 fi
 
-# 🆕 CREA L'APP SE NON ESISTE
+# 🆕 CREA L'APP SE NON ESISTE (solo in development)
 if [ ! -d calendario/ ]; then
-    log "🧱 Creo l'app Django 'calendario'..."
-    python manage.py startapp calendario
+    if [ "$DEBUG" = "True" ]; then
+        log "🧱 Creo l'app Django 'calendario'..."
+        python manage.py startapp calendario
+    else
+        log "❌ App calendario non trovata. Aborting in produzione."
+        exit 1
+    fi
 fi
 
 # 🔧 Test connessione database

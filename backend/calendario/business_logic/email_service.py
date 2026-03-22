@@ -11,6 +11,7 @@ from django.core.cache import cache
 
 from ..validators import validate_email_rate_limit
 from ..models import Festivita
+from ..utils import calcola_giorni_lavorativi
 
 logger = logging.getLogger('calendario')
 
@@ -36,19 +37,20 @@ class EmailService:
         
         try:
             
-            # Trova l'admin
-            try:
-                admin = User.objects.get(username='root')
-            except User.DoesNotExist:
-                # Fallback: primo superuser
-                admin = User.objects.filter(is_superuser=True).first()
-                if not admin:
-                    logger.warning("Nessun admin trovato per l'invio email")
-                    return False
-            
-            # Verifica che l'admin abbia email configurata
-            if not admin.email:
-                logger.warning(f"Admin {admin.username} non ha email configurata")
+            # Trova le email degli admin
+            import os
+            admin_emails_env = os.getenv('ADMIN_EMAIL_RECIPIENTS', '')
+            if admin_emails_env:
+                admin_emails = [e.strip() for e in admin_emails_env.split(',') if e.strip()]
+            else:
+                admin_emails = list(
+                    User.objects.filter(is_superuser=True)
+                    .exclude(email='')
+                    .values_list('email', flat=True)
+                )
+
+            if not admin_emails:
+                logger.warning("Nessun admin con email trovato per l'invio notifica")
                 return False
             
             # Formatta date
@@ -83,7 +85,7 @@ class EmailService:
                 subject=subject,
                 body=html_content,
                 from_email=None,  # Usa DEFAULT_FROM_EMAIL
-                to=[admin.email]
+                to=admin_emails
             )
             msg.attach_alternative(html_content, "text/html")
             
@@ -116,7 +118,7 @@ class EmailService:
                 logger.error(f"   Tipo: {type(smtp_error).__name__}")
                 logger.error(f"   Messaggio: {smtp_error}")
                 logger.error(f"   Subject: {subject}")
-                logger.error(f"   To: {admin.email}")
+                logger.error(f"   To: {admin_emails}")
                 # NON impostare rate limit se l'invio fallisce
                 return False
             
@@ -127,30 +129,7 @@ class EmailService:
     @classmethod
     def _calcola_giorni_lavorativi(cls, data_inizio, data_fine):
         """Calcola giorni lavorativi escludendo weekend e festività."""
-        from datetime import timedelta
-        
-        giorni_festivi = set()
-        
-        # Raccogli tutte le festività nell'anno
-        for fest in Festivita.objects.all():
-            if fest.ricorrente:
-                # Festività ricorrente
-                festa_data = date(data_inizio.year, fest.data.month, fest.data.day)
-                giorni_festivi.add(festa_data)
-            elif fest.data.year == data_inizio.year:
-                # Festività specifica
-                giorni_festivi.add(fest.data)
-        
-        # Conta giorni lavorativi
-        count = 0
-        current = data_inizio
-        while current <= data_fine:
-            # Esclude weekend (5=sab, 6=dom) e festività
-            if current.weekday() < 5 and current not in giorni_festivi:
-                count += 1
-            current += timedelta(days=1)
-        
-        return count
+        return calcola_giorni_lavorativi(data_inizio, data_fine)
     
     @classmethod
     def invia_promemoria_ferie(cls, employee, ore_accumulate):
