@@ -126,23 +126,23 @@ services:
       - calendario_network
 
   # PgAdmin per gestione database
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: calendario-pgadmin
-    restart: unless-stopped
-    user: "5050:5050"
-    ports:
-      - "5050:80"
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - ./pgadmin-data/:/var/lib/pgadmin/
-    networks:
-      - calendario_network
+#  pgadmin:
+#    image: dpage/pgadmin4:latest
+#    container_name: calendario-pgadmin
+#    restart: unless-stopped
+#    user: "5050:5050"
+#    ports:
+#      - "5050:80"
+#    environment:
+#      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+#      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+#    depends_on:
+#      db:
+#        condition: service_healthy
+#    volumes:
+#      - ./pgadmin-data/:/var/lib/pgadmin/
+#    networks:
+#      - calendario_network
 
   # Flower per monitoraggio Celery (opzionale, solo in development)
   flower:
