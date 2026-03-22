@@ -122,14 +122,36 @@ nav.navbar, .navbar {
   justify-content: space-around;  
 }
 
-.container-permessi {
-  width: 950px !important;
-  display: grid;
-  margin-left: 210px;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  background-color: #212529;
-  padding: 25px 25px 25px 25px;
+
+
+/* Festivita page: wider container for two-column layout */
+.container-permessi.container-festivita {
+  width: 1400px !important;
+  max-width: calc(100vw - 240px);
+}
+
+.festivita-columns {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.festivita-columns > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.festivita-columns .card .card-header {
+  border-bottom: 2px solid #9d6eb8;
+}
+
+@media (max-width: 992px) {
+  .container-permessi.container-festivita {
+    width: 950px !important;
+  }
+  .festivita-columns {
+    flex-direction: column;
+  }
 }
 
 

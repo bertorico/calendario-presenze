@@ -4,7 +4,7 @@
 {% block title %}Gestione Festività{% endblock %}
 
 {% block content %}
-<div class="container container-permessi">
+<div class="container container-permessi container-festivita">
   <!-- INTESTAZIONE -->
   <div class="div-intestazione">
     <h2 class="jost-font">Ferie e Festività Massive</h2>
@@ -18,6 +18,9 @@
       </div>
     </form>
   </div>
+
+  <!-- DUE FORM AFFIANCATI -->
+  <div class="festivita-columns">
 
   <!-- FORM INSERIMENTO PERMESSI MASSIVI -->
   <div class="card bg-dark text-white mb-4">
@@ -71,7 +74,7 @@
           </div>
 
           <!-- Range Date -->
-          <div class="col-md-3">
+          <div class="col-6">
             <label for="id_data_inizio" class="form-label">Dal Giorno</label>
             {{ form_permessi.data_inizio|add_class:"form-control-compact" }}
             {% if form_permessi.data_inizio.errors %}
@@ -83,7 +86,7 @@
             {% endif %}
           </div>
 
-          <div class="col-md-3">
+          <div class="col-6">
             <label for="id_data_fine" class="form-label">Al Giorno (opzionale)</label>
             {{ form_permessi.data_fine|add_class:"form-control-compact" |attr:"placeholder:Lascia vuoto per singolo giorno" }}
             {% if form_permessi.data_fine.errors %}
@@ -96,7 +99,7 @@
           </div>
 
           <!-- Orari -->
-          <div class="col-md-3">
+          <div class="col-6">
             <label for="id_ora_inizio" class="form-label">Ora Inizio</label>
             {{ form_permessi.ora_inizio|add_class:"form-control-compact" }}
             {% if form_permessi.ora_inizio.errors %}
@@ -108,7 +111,7 @@
             {% endif %}
           </div>
 
-          <div class="col-md-3">
+          <div class="col-6">
             <label for="id_ora_fine" class="form-label">Ora Fine</label>
             {{ form_permessi.ora_fine|add_class:"form-control-compact" }}
             {% if form_permessi.ora_fine.errors %}
@@ -156,7 +159,7 @@
   </div>
 
   <!-- FORM INSERIMENTO NUOVA FESTIVITÀ -->
-  <div class="card bg-dark text-white mb-4">
+  <div class="card bg-dark text-white mb-4" style="align-self: flex-start;">
     <div class="card-header">
       <h5 class="mb-0">➕ Aggiungi Nuova Festività</h5>
     </div>
@@ -174,7 +177,7 @@
 
         <div class="row g-3">
           <!-- Nome -->
-          <div class="col-md-4">
+          <div class="col-12">
             <label for="id_nome" class="form-label">Nome Festività</label>
             {{ form.nome|add_class:"form-control-compact" }}
             {% if form.nome.errors %}
@@ -187,7 +190,7 @@
           </div>
 
           <!-- Data Inizio -->
-          <div class="col-md-3">
+          <div class="col-6">
             <label for="id_data_inizio" class="form-label">Dal Giorno</label>
             {{ form.data_inizio|add_class:"form-control-compact" }}
             {% if form.data_inizio.errors %}
@@ -200,7 +203,7 @@
           </div>
 
           <!-- Data Fine -->
-          <div class="col-md-3">
+          <div class="col-6">
             <label for="id_data_fine" class="form-label">Al Giorno (opzionale)</label>
             {{ form.data_fine|add_class:"form-control-compact" |attr:"placeholder:Lascia vuoto per singola festività" }}
             {% if form.data_fine.errors %}
@@ -213,8 +216,7 @@
           </div>
 
           <!-- Ricorrente -->
-          <div class="col-md-2">
-            <label class="form-label d-block">Ricorrente</label>
+          <div class="col-12">
             <div class="form-check form-switch">
               {{ form.ricorrente|add_class:"form-check-input" |attr:"role:switch" }}
               <label class="form-check-label" for="id_ricorrente">
@@ -239,77 +241,88 @@
     </div>
   </div>
 
-  <!-- TABELLA FESTIVITÀ RICORRENTI -->
-  <h4 class="mt-4 mb-3">Festività Ricorrenti</h4>
-  <div class="table-responsive">
-    <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
-      <thead class="table-light">
-        <tr>
-          <th>Nome</th>
-          <th>Data</th>
-          <th>Azioni</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% if festivita_ricorrenti %}
-          {% for festa in festivita_ricorrenti %}
-            <tr>
-              <td class="text-start">{{ festa.nome }}</td>
-              <td>{{ festa.data|date:"d/m/Y" }}</td>
-              <td>
-                <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
-                  ✏️
-                </a>
-                <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
-                  🗑️
-                </a>
-              </td>
-            </tr>
-          {% endfor %}
-        {% else %}
-          <tr>
-            <td colspan="3" class="text-muted">Nessuna festività ricorrente presente</td>
-          </tr>
-        {% endif %}
-      </tbody>
-    </table>
-  </div>
+  </div><!-- /festivita-columns -->
 
-  <!-- TABELLA CHIUSURA STUDIO -->
-  <h4 class="mt-5 mb-3">Chiusure {{ anno }}</h4>
-  <div class="table-responsive">
-    <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
-      <thead class="table-light">
-        <tr>
-          <th>Nome</th>
-          <th>Data</th>
-          <th>Azioni</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% if festivita_specifiche %}
-          {% for festa in festivita_specifiche %}
+  <!-- TABELLE AFFIANCATE -->
+  <div class="festivita-columns mt-3">
+
+    <!-- Colonna sinistra: Festività Ricorrenti -->
+    <div>
+      <h4 class="mb-3">Festività Ricorrenti</h4>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
+          <thead class="table-light">
             <tr>
-              <td class="text-start">{{ festa.nome }}</td>
-              <td>{{ festa.data|date:"d/m/Y" }}</td>
-              <td>
-                <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
-                  ✏️
-                </a>
-                <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
-                  🗑️
-                </a>
-              </td>
+              <th>Nome</th>
+              <th>Data</th>
+              <th>Azioni</th>
             </tr>
-          {% endfor %}
-        {% else %}
-          <tr>
-            <td colspan="3" class="text-muted">Nessuna festività specifica per {{ anno }}</td>
-          </tr>
-        {% endif %}
-      </tbody>
-    </table>
-  </div>
+          </thead>
+          <tbody>
+            {% if festivita_ricorrenti %}
+              {% for festa in festivita_ricorrenti %}
+                <tr>
+                  <td class="text-start">{{ festa.nome }}</td>
+                  <td>{{ festa.data|date:"d/m/Y" }}</td>
+                  <td>
+                    <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
+                      ✏️
+                    </a>
+                    <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
+                      🗑️
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="3" class="text-muted">Nessuna festività ricorrente presente</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Colonna destra: Chiusure anno -->
+    <div>
+      <h4 class="mb-3">Chiusure {{ anno }}</h4>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Nome</th>
+              <th>Data</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if festivita_specifiche %}
+              {% for festa in festivita_specifiche %}
+                <tr>
+                  <td class="text-start">{{ festa.nome }}</td>
+                  <td>{{ festa.data|date:"d/m/Y" }}</td>
+                  <td>
+                    <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
+                      ✏️
+                    </a>
+                    <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
+                      🗑️
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="3" class="text-muted">Nessuna festività specifica per {{ anno }}</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /festivita-columns tabelle -->
 </div>
 
 <script>

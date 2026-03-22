@@ -240,14 +240,13 @@
     const toggleBtn = document.getElementById("info-toggle");
     const infoBox = document.getElementById("info-box");
 
-    toggleBtn.addEventListener("click", function () {
-      infoBox.classList.toggle("show");
-      // Cambia l'icona in base allo stato
-      if (infoBox.classList.contains("show")) {
-        toggleBtn.innerHTML = "❌";
-      } else {
-        toggleBtn.innerHTML = "ℹ️";
-      }
+    toggleBtn.addEventListener("mouseenter", function () {
+      infoBox.classList.add("show");
+      toggleBtn.innerHTML = "❌";
+    });
+    toggleBtn.addEventListener("mouseleave", function () {
+      infoBox.classList.remove("show");
+      toggleBtn.innerHTML = "ℹ️";
     });
   });
 </script>
