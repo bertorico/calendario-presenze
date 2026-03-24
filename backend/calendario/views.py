@@ -480,7 +480,7 @@ def calcola_presenze_mese(request):
                     "MA" if p.leave_type == "malattia" else
                     "PL" if p.leave_type == "lutto" else
                     "104" if p.leave_type == "104" else
-                    "PS" if p.leave_type == "studio" else ""
+                    "P1" if p.leave_type == "studio" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
                 righe["P"].append(label)
@@ -1316,7 +1316,7 @@ def export_presenze_excel(request):
                     "MA" if p.leave_type == "malattia" else
                     "PL" if p.leave_type == "lutto" else
                     "104" if p.leave_type == "104" else
-                    "PS" if p.leave_type == "studio" else ""
+                    "P1" if p.leave_type == "studio" else ""
                     for p in permessi_giorno if p.leave_type != "straordinario"
                 )
                 righe["P"].append(label)
@@ -1453,7 +1453,7 @@ def export_presenze_excel(request):
         ws_presenze.cell(6, 2).alignment = center_align
         ws_presenze.cell(6, 2).border = border_thin
 
-        ws_presenze.cell(6, 3, "PS").fill = legenda_fill
+        ws_presenze.cell(6, 3, "P1").fill = legenda_fill
         ws_presenze.cell(6, 3).font = legenda_font
         ws_presenze.cell(6, 3).alignment = center_align
         ws_presenze.cell(6, 3).border = border_thin
@@ -1857,7 +1857,7 @@ def simulazione_permessi_pdf(request):
                                 "MA" if p.leave_type == "malattia" else
                                 "PL" if p.leave_type == "lutto" else
                                 "104" if p.leave_type == "104" else
-                                "PS" if p.leave_type == "studio" else ""
+                                "P1" if p.leave_type == "studio" else ""
                                 for p in permessi_giorno if p.leave_type != "straordinario"
                             )
                             righe["P"].append(label)
