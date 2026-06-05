@@ -60,7 +60,7 @@ In dev (`DEBUG=True`) l'entrypoint crea il superuser **`admin` / `admin123`**.
 
 ## Porte
 
-- **8050** web (Django/Gunicorn) · **5050** PgAdmin · **5555** Flower (profile `monitoring`) · **6379** Redis
+- **8050** web (Django/Gunicorn) · **8050** PgAdmin · **5555** Flower (profile `monitoring`) · **6379** Redis
 
 ## Convenzioni di sviluppo chiave
 
