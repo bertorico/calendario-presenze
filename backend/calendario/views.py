@@ -1507,7 +1507,7 @@ def export_presenze_excel(request):
     note_font = Font(size=9, italic=True, color="666666")
 
     # Dati presenze (iniziano dalla riga 8, dopo legenda e intestazione)
-    current_row = 8
+    current_row = 9
     for r in riepilogo:
         dipendente_nome = r['dipendente'].user.get_full_name()
         # Gestisce note: esclude "null", stringhe vuote e whitespace
