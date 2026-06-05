@@ -26,7 +26,7 @@ docker compose pull
 
 # Costruisci e avvia servizi di produzione (senza Flower)
 echo "🔨 Build e avvio servizi di produzione..."
-docker compose up --build -d web db redis celery-worker celery-beat pgadmin
+docker compose up --build -d web db redis celery-worker celery-beat
 
 # Attendi che i servizi siano pronti
 echo "⏳ Attendo che i servizi siano pronti..."
@@ -60,7 +60,6 @@ echo "✅ Ambiente di produzione pronto!"
 echo ""
 echo "📍 Servizi attivi:"
 echo "   🌐 Applicazione: http://localhost:8050"
-echo "   🗄️  PgAdmin: http://localhost:5050"
 echo "   📊 Redis: localhost:6379"
 echo ""
 echo "📋 Monitoraggio:"

@@ -13,6 +13,11 @@ calendario/migrations/
 # Configurazioni temporanee o di sistema
 *.swp
 *.bak
+
+# Artefatti Playwright MCP / screenshot di debug
+.playwright-mcp/
+/calendario.png
+/calendario-*.png
 *.tmp
 *~
 
