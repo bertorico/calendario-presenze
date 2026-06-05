@@ -25,8 +25,8 @@ postgres_calendario_data/
 .idea/
 
 # Ambiente virtuale Python
-# venv/
-# .env/
+venv/
+.env
 
 # File temporanei o di test
 *.log

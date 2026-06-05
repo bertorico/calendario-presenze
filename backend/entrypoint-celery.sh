@@ -37,9 +37,9 @@ if [ -n "${DATABASE_HOST}" ]; then
 fi
 
 if [ -n "${REDIS_URL}" ]; then
-    # Estrai host e porta da REDIS_URL (es. redis://redis:6379/0)
-    REDIS_HOST=$(echo $REDIS_URL | sed -E 's|redis://([^:]+):([0-9]+)/.*|\1|')
-    REDIS_PORT=$(echo $REDIS_URL | sed -E 's|redis://([^:]+):([0-9]+)/.*|\2|')
+    # Estrai host e porta da REDIS_URL (gestisce sia redis://redis:6379/0 che redis://:password@redis:6379/0)
+    REDIS_HOST=$(echo $REDIS_URL | sed -E 's|redis://(.*@)?([^:/]+):([0-9]+).*|\2|')
+    REDIS_PORT=$(echo $REDIS_URL | sed -E 's|redis://(.*@)?([^:/]+):([0-9]+).*|\3|')
     wait_for_service "$REDIS_HOST" "$REDIS_PORT" "Redis"
 fi
 

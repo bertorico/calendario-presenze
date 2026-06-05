@@ -57,12 +57,18 @@ class BalanceService:
         if not year:
             year = date.today().year
         
-        # Invalida per tutti i mesi dell'anno
-        for month in range(1, 13):
-            cache_key = f"saldi_{employee.id}_{year}_{month}"
-            cache.delete(cache_key)
-        
-        logger.debug(f"Cache saldi invalidata per {employee.user.username}")
+        # Invalida per tutti i mesi dell'anno.
+        # Protetto: un problema temporaneo di Redis non deve bloccare il
+        # salvataggio/cancellazione del permesso (la cache si rigenera al prossimo accesso).
+        try:
+            for month in range(1, 13):
+                cache_key = f"saldi_{employee.id}_{year}_{month}"
+                cache.delete(cache_key)
+            logger.debug(f"Cache saldi invalidata per {employee.user.username}")
+        except Exception as e:
+            logger.warning(
+                f"Impossibile invalidare la cache saldi per {employee.user.username}: {e}"
+            )
     
     @classmethod
     def get_team_statistics(cls, year=None, month=None):

@@ -167,7 +167,7 @@ services:
       dockerfile: Dockerfile
     container_name: calendario-flower
     restart: unless-stopped
-    command: bash -c "cd /app && celery -A app flower --port=5555 --broker=redis://redis:6379/0"
+    command: bash -c "cd /app && celery -A app flower --port=5555 --broker=$CELERY_BROKER_URL"
     ports:
       - "5555:5555"
     env_file:
