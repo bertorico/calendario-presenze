@@ -33,6 +33,7 @@ postgres_calendario_data/
 *.db
 *.sqlite3
 *.csv
+.playwright-mcp/*
 
 # Static e media (se generati da collectstatic)
 staticfiles/
