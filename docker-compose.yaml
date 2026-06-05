@@ -1,5 +1,5 @@
 # Calendario Docker Compose - Enterprise Setup
-version: '3.8'
+#version: '3.8'
 
 services:
   # Redis per cache e message broker
