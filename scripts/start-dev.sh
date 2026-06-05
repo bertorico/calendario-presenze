@@ -11,9 +11,9 @@ if ! docker info > /dev/null 2>&1; then
     exit 1
 fi
 
-# Costruisci e avvia tutti i servizi
+# Costruisci e avvia tutti i servizi (include Flower via profilo monitoring)
 echo "🔨 Build e avvio servizi..."
-docker compose up --build -d
+docker compose --profile monitoring up --build -d
 
 # Attendi che i servizi siano pronti
 echo "⏳ Attendo che i servizi siano pronti..."
@@ -32,13 +32,12 @@ echo "✅ Ambiente pronto!"
 echo ""
 echo "📍 Servizi disponibili:"
 echo "   🌐 Applicazione: http://localhost:8050"
-echo "   🗄️  PgAdmin: http://localhost:5050"
 echo "   🌺 Flower (Celery): http://localhost:5555"
 echo "   📊 Redis: localhost:6379"
+echo "   🗄️  PgAdmin: disabilitato (de-commenta il servizio in docker-compose.yaml per abilitarlo)"
 echo ""
 echo "🔑 Credenziali di sviluppo:"
-echo "   Admin Django: root/password"
-echo "   PgAdmin: vedi .env file"
+echo "   Admin Django: admin/admin123"
 echo ""
 echo "📋 Comandi utili:"
 echo "   docker compose logs -f web          # Logs dell'app"
