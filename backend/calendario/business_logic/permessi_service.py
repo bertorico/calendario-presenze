@@ -11,10 +11,10 @@ from django.core.exceptions import ValidationError
 
 from ..models import PermessiRichiesta, Employee, Festivita
 from ..exceptions import (
-    SaldoInsufficienteError, PermessoSovrappostoError,
+    PermessoSovrappostoError,
     CalendarioException
 )
-from ..utils import load_festivita, is_giorno_lavorativo, calcola_giorni_lavorativi
+from ..utils import load_festivita, is_giorno_lavorativo
 from .email_service import EmailService
 
 logger = logging.getLogger('calendario')
@@ -133,19 +133,3 @@ class PermessiService:
             # In caso di errore, rollback automatico grazie a @transaction.atomic
             logger.error(f"Errore nella creazione permessi: {e}")
             raise CalendarioException(f"Errore nella creazione dei permessi: {str(e)}")
-    
-    @classmethod
-    def _get_giorni_lavorativi(cls, data_inizio, data_fine, festivita_cache=None):
-        """Restituisce solo i giorni lavorativi nel range."""
-        if festivita_cache is None:
-            festivita_cache = load_festivita()
-        giorni = []
-        for giorno in cls.daterange(data_inizio, data_fine):
-            if is_giorno_lavorativo(giorno, festivita_cache):
-                giorni.append(giorno)
-        return giorni
-
-    @classmethod
-    def calcola_giorni_lavorativi_permesso(cls, data_inizio, data_fine):
-        """Calcola il numero di giorni lavorativi per un permesso."""
-        return calcola_giorni_lavorativi(data_inizio, data_fine)
