@@ -107,3 +107,5 @@ cookies, RotatingFileHandler, REST throttling). TZ `Europe/Rome`, `USE_TZ=True`.
 - Rispondi e commenta sempre **in italiano**.
 - Cambiamenti significativi → commit sul branch; se stravolgono una parte rilevante, crea
   prima un nuovo branch.
+- Salva sempre gli sceenshots di playwright-mcp in docs/screenshots.
+- GLi sceenshots di playwright devono essere fatti di 1920*1080
