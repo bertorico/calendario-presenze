@@ -151,9 +151,9 @@ class PermessiRichiesta(models.Model):
             if tipo_diverso.exists():
                 existing = tipo_diverso.first()
                 raise ValidationError(
-                    f"Il giorno {self.date.strftime('%d/%m/%Y')} ha già un permesso di tipo "
+                    f"Il giorno {self.date.strftime('%d/%m')} hai già un permesso di tipo "
                     f"'{existing.get_leave_type_display()}'. "
-                    "Non è possibile inserire due tipi di permesso diversi nello stesso giorno."
+                    "\n Non è possibile inserire due tipi di permesso diversi nello stesso giorno."
                 )
     
     @staticmethod

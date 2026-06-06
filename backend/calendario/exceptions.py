@@ -45,9 +45,9 @@ class PermessoDiversoTipoError(CalendarioException):
         self.data = data
         self.tipo_esistente_display = tipo_esistente_display
         message = (
-            f"Il giorno {data.strftime('%d/%m/%Y')} ha già un permesso di tipo "
+            f"Il giorno {data.strftime('%d %m')} hai già un permesso di tipo "
             f"'{tipo_esistente_display}'. "
-            "Non è possibile inserire due tipi di permesso diversi nello stesso giorno."
+            "\n Non è possibile inserire due tipi di permesso diversi nello stesso giorno."
         )
         super().__init__(message)
 
