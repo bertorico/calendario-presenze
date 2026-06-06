@@ -8,6 +8,7 @@ urlpatterns = [
     path('', views.CalendarView.as_view(), name='calendar_month'),
     path('permessi/',         views.PermessiListaView.as_view(),     name='permessi_lista'),
     path('permessi/add/',     views.PermessiAddView.as_view(),   name='permesso_inserimento'),
+    path('permessi/saldi-ajax/', views.saldi_ajax, name='saldi_ajax'),
     path('permessi/<int:pk>/edit/',   views.PermessoUpdateView.as_view(),   name='permesso_modifica'),
     path('permessi/<int:pk>/delete/', views.PermessoDeleteView.as_view(),  name='permesso_elimina'),
     path("presenze/", views.calcola_presenze_mese, name="presenze_riepilogo"),

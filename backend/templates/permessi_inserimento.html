@@ -2,13 +2,13 @@
 {% load widget_tweaks static %}
 {% block title %}Richiedi Permesso/Ferie{% endblock %}
 {% block content %}
-  <div class="container-permessi-compact">    
-    
+  <div class="container-permessi-compact">
+
     <div class="header-section">
       <div class="title-centered">
         <h1 class="jost-font form-title">Inserisci Permesso</h1>
       </div>
-      
+
       <button type="button" id="info-toggle"
               class="btn-info-floating"
               title="Informazioni">ℹ️</button>
@@ -20,7 +20,7 @@
         </div>
       </div>
     </div>
-   
+
     <form method="post">{% csrf_token %}
 
       <!-- Mostra errori generali del form -->
@@ -95,7 +95,7 @@
                 </div>
               {% endif %}
             </div>
-            
+
             <div class="date-field">
               <label for="id_data_fine" class="field-label">Data Fine</label>
               {{ form.data_fine|add_class:"form-control-compact" |attr:"placeholder:Opzionale" }}
@@ -108,7 +108,7 @@
               {% endif %}
             </div>
           </div>
-          
+
           <!-- Tipo permesso -->
           <div class="type-field-full">
             <label for="id_leave_type" class="field-label">Tipo</label>
@@ -146,6 +146,151 @@
   </div>
 
 
+  <!-- SEZIONE SALDI ORE -->
+  <style>
+    .saldi-inserimento-card {
+      background: #1a1a1a;
+      border: 1px solid #5a2f74;
+      border-radius: 10px;
+      margin: 28px auto 40px auto;
+      max-width: 1200px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(164, 38, 212, 0.10);
+      animation: saldi-slide-down 0.45s cubic-bezier(0.4,0,0.2,1) both;
+    }
+    @keyframes saldi-slide-down {
+      from { opacity: 0; transform: translateY(-18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .saldi-inserimento-header {
+      background: linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%);
+      border-bottom: 1px solid #5a2f74;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .saldi-inserimento-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .saldi-inserimento-title .dot-viola {
+      width: 10px; height: 10px;
+      background: #a426d4;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    #saldi-mese-label {
+      font-size: 0.82rem;
+      color: #a426d4;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .saldi-spinner {
+      width: 16px; height: 16px;
+      border: 2px solid #5a2f74;
+      border-top-color: #a426d4;
+      border-radius: 50%;
+      display: none;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .saldi-inserimento-body {
+      padding: 16px 12px 12px 12px;
+      overflow-x: auto;
+    }
+    /* Skeleton */
+    .saldi-skeleton-row td {
+      background: linear-gradient(90deg, #2a2a2a 25%, #333 50%, #2a2a2a 75%);
+      background-size: 200% 100%;
+      animation: skeleton-pulse 1.4s ease infinite;
+      color: transparent !important;
+      border-color: #333 !important;
+    }
+    @keyframes skeleton-pulse {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    /* Fade-in su aggiornamento tbody */
+    #saldi-tbody {
+      transition: opacity 0.25s ease;
+    }
+    #saldi-tbody.fading {
+      opacity: 0;
+    }
+    /* Negativo */
+    .val-negativo { color: #e05c5c !important; font-weight: 600; }
+    /* Tabella saldi */
+    #table-saldi-inserimento {
+      font-size: 0.78rem;
+      min-width: 700px;
+    }
+    #table-saldi-inserimento th,
+    #table-saldi-inserimento td {
+      padding: 4px 6px;
+    }
+    #table-saldi-inserimento thead th {
+      background: #212121;
+      color: #ccc;
+      font-size: 0.72rem;
+    }
+    #table-saldi-inserimento .col-dip {
+      text-align: left;
+      white-space: nowrap;
+      font-weight: 500;
+      color: #d0b0e8;
+      min-width: 110px;
+    }
+  </style>
+
+  <div class="saldi-inserimento-card" id="saldi-inserimento-card">
+    <div class="saldi-inserimento-header">
+      <div class="saldi-inserimento-title">
+        <span class="dot-viola"></span>
+        Saldi Ore
+        <span id="saldi-mese-label"></span>
+      </div>
+      <div class="saldi-spinner" id="saldi-spinner"></div>
+    </div>
+    <div class="saldi-inserimento-body">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover table-bordered table-sm text-center align-middle" id="table-saldi-inserimento">
+          <thead>
+            <tr>
+              <th rowspan="2" class="col-dip text-start"></th>
+              <th colspan="4" class="border-left-thick">ROL</th>
+              <th colspan="4" class="border-left-thick">Ex Festività</th>
+              <th colspan="4" class="border-left-thick">Ferie</th>
+              <th colspan="4" class="border-left-thick studio-col" {% if not any_studio_attivo %}style="display:none"{% endif %}>P. Studio</th>
+            </tr>
+            <tr>
+              <th class="border-left-thick">Anno Pr</th><th>Maturate</th><th>Godute</th><th>Fine</th>
+              <th class="border-left-thick">Anno Pr</th><th>Maturate</th><th>Godute</th><th>Fine</th>
+              <th class="border-left-thick">Anno Pr</th><th>Maturate</th><th>Godute</th><th>Fine</th>
+              <th class="border-left-thick studio-col" {% if not any_studio_attivo %}style="display:none"{% endif %}>Anno Pr</th>
+              <th class="studio-col" {% if not any_studio_attivo %}style="display:none"{% endif %}>Maturate</th>
+              <th class="studio-col" {% if not any_studio_attivo %}style="display:none"{% endif %}>Godute</th>
+              <th class="studio-col" {% if not any_studio_attivo %}style="display:none"{% endif %}>Fine</th>
+            </tr>
+          </thead>
+          <tbody id="saldi-tbody">
+            <!-- skeleton iniziale -->
+            <tr class="saldi-skeleton-row">
+              <td class="col-dip">█████████</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td>
+              <td>—</td><td>—</td><td>—</td><td>—</td>
+              <td class="studio-col">—</td><td class="studio-col">—</td><td class="studio-col">—</td><td class="studio-col">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
 
 <script>
@@ -163,45 +308,30 @@
     let isSubmitting = false;
 
     form.addEventListener('submit', function(e) {
-      // Se già in fase di submit, blocca il nuovo tentativo
       if (isSubmitting) {
         e.preventDefault();
         return false;
       }
-
-      // Validazione base lato client prima di procedere
       const dipendente = document.getElementById('id_employee');
       const data = document.getElementById('id_date');
       const oraInizio = document.getElementById('id_ora_inizio');
       const oraFine = document.getElementById('id_ora_fine');
       const tipo = document.getElementById('id_leave_type');
 
-      // Se il form ha dipendente (superuser), validalo
       if (dipendente && !dipendente.value) {
-        return true; // Lascia che Django gestisca la validazione
+        return true;
       }
-
-      // Validazione campi obbligatori
       if (!data.value || !oraInizio.value || !oraFine.value || !tipo.value) {
-        return true; // Lascia che Django gestisca la validazione
+        return true;
       }
-
-      // Form valido, procedi con protezione doppio submit
       isSubmitting = true;
-
-      // Disabilita il pulsante
       submitBtn.disabled = true;
-
-      // Cambia testo e mostra indicatore di caricamento
       submitBtn.innerHTML = '<span style="margin-right: 8px;"></span>Salvataggio in corso...';
       submitBtn.style.opacity = '0.6';
       submitBtn.style.cursor = 'not-allowed';
-
-      // Permetti il submit del form
       return true;
     });
 
-    // Se ci sono errori nel form (validazione server fallita), riabilita il pulsante
     {% if form.errors %}
       isSubmitting = false;
       submitBtn.disabled = false;
@@ -210,7 +340,7 @@
       submitBtn.style.cursor = 'pointer';
     {% endif %}
   });
-</script>  
+</script>
 
 <script>
   document.addEventListener("DOMContentLoaded", function() {
@@ -226,14 +356,9 @@
     }
 
     tipoField.addEventListener("change", aggiornaOrario);
-    aggiornaOrario(); // esegui subito se precompilato
+    aggiornaOrario();
   });
 </script>
-
-
-
-
-
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
@@ -253,7 +378,6 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", function() {
-    // Configurazione Flatpickr per i campi data
     flatpickr(".flatpickr-date", {
       locale: "it",
       dateFormat: "Y-m-d",
@@ -275,5 +399,142 @@
 </script>
 
 
+<!-- Saldi Ore — logica JS -->
+<script>
+(function () {
+  const SALDI_AJAX_URL = "{{ saldi_ajax_url }}";
+  const IS_SUPERUSER   = {{ user.is_superuser|yesno:"true,false" }};
+  const MESI_IT        = ["","Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno",
+                           "Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+
+  const spinner      = document.getElementById("saldi-spinner");
+  const tbody        = document.getElementById("saldi-tbody");
+  const meseLabel    = document.getElementById("saldi-mese-label");
+
+  let lastMese = null;
+  let lastAnno = null;
+
+  // ── helpers ──────────────────────────────────────────────────
+
+  function fmt(val) {
+    const n = parseFloat(val);
+    if (isNaN(n)) return val;
+    // mostra 2 decimali, virgola italiana
+    return n.toFixed(2).replace('.', ',');
+  }
+
+  function negCls(val) {
+    const n = parseFloat(val);
+    return !isNaN(n) && n < 0 ? 'val-negativo' : '';
+  }
+
+  function td(val, extra) {
+    const cls = [negCls(val), extra].filter(Boolean).join(' ');
+    return `<td${cls ? ` class="${cls}"` : ''}>${fmt(val)}</td>`;
+  }
+
+  function tdFirst(val, extra) {
+    const cls = ['border-left-thick', negCls(val), extra].filter(Boolean).join(' ');
+    return `<td class="${cls}">${fmt(val)}</td>`;
+  }
+
+  function buildRows(data) {
+    const showStudio = data.any_studio_attivo;
+    document.querySelectorAll('.studio-col').forEach(el => {
+      el.style.display = showStudio ? '' : 'none';
+    });
+
+    if (!data.employees || data.employees.length === 0) {
+      const colSpan = showStudio ? 17 : 13;
+      return `<tr><td colspan="${colSpan}" class="text-muted" style="padding:16px">Nessun dato disponibile</td></tr>`;
+    }
+
+    return data.employees.map(emp => {
+      const r = emp.rol    || {};
+      const x = emp.exfest || {};
+      const f = emp.ferie  || {};
+      const s = emp.studio || {};
+      let row = `<tr>
+        <td class="col-dip text-start">${emp.name}</td>
+        ${tdFirst(r.inizio)}${td(r.maturate)}${td(r.godute)}${td(r.fine)}
+        ${tdFirst(x.inizio)}${td(x.maturate)}${td(x.godute)}${td(x.fine)}
+        ${tdFirst(f.inizio)}${td(f.maturate)}${td(f.godute)}${td(f.fine)}`;
+      if (showStudio) {
+        row += `${tdFirst(s.inizio,'studio-col')}${td(s.maturate,'studio-col')}${td(s.godute,'studio-col')}${td(s.fine,'studio-col')}`;
+      }
+      row += `</tr>`;
+      return row;
+    }).join('');
+  }
+
+  function renderData(data) {
+    meseLabel.textContent = `— ${MESI_IT[data.mese]} ${data.anno}`;
+    tbody.classList.add('fading');
+    setTimeout(() => {
+      tbody.innerHTML = buildRows(data);
+      tbody.classList.remove('fading');
+    }, 200);
+  }
+
+  async function fetchSaldi(employeeId, mese, anno) {
+    spinner.style.display = 'block';
+    let url = `${SALDI_AJAX_URL}?mese=${mese}&anno=${anno}`;
+    if (employeeId) url += `&employee_id=${employeeId}`;
+    try {
+      const resp = await fetch(url, { credentials: 'same-origin' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      renderData(data);
+      lastMese = mese;
+      lastAnno = anno;
+    } catch (e) {
+      console.error('Errore fetch saldi:', e);
+    } finally {
+      spinner.style.display = 'none';
+    }
+  }
+
+  // ── inizializzazione con dati server-side ─────────────────────
+
+  const iniziali = {{ saldi_iniziali|safe }};
+  renderData(iniziali);
+  lastMese = iniziali.mese;
+  lastAnno = iniziali.anno;
+
+  // ── listener superuser: cambio dipendente ─────────────────────
+
+  if (IS_SUPERUSER) {
+    const empSelect = document.getElementById('id_employee');
+    if (empSelect) {
+      empSelect.addEventListener('change', function () {
+        const mese = lastMese || new Date().getMonth() + 1;
+        const anno = lastAnno || new Date().getFullYear();
+        fetchSaldi(this.value || null, mese, anno);
+      });
+    }
+  }
+
+  // ── listener tutti: cambio data → aggiorna solo se cambia mese/anno ──
+
+  const dataField = document.getElementById('id_date');
+  if (dataField) {
+    dataField.addEventListener('change', function () {
+      const val = this.value; // formato YYYY-MM-DD
+      if (!val) return;
+      const parts = val.split('-');
+      if (parts.length < 2) return;
+      const anno = parseInt(parts[0]);
+      const mese = parseInt(parts[1]);
+      if (isNaN(anno) || isNaN(mese)) return;
+      if (mese === lastMese && anno === lastAnno) return; // stesso mese, skip
+      const empId = IS_SUPERUSER
+        ? (document.getElementById('id_employee')?.value || null)
+        : null;
+      fetchSaldi(empId, mese, anno);
+    });
+  }
+
+})();
+</script>
 
 {% endblock %}

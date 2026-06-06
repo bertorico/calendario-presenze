@@ -236,6 +236,52 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         initial['ora_fine'] = ORARIO_STANDARD['pomeriggio_fine'].strftime('%H:%M')
         return initial
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        oggi = date.today()
+        mese = oggi.month
+        anno = oggi.year
+        from . import services as svc
+        dipendenti = Employee.objects.select_related('user').order_by('user__first_name', 'user__last_name')
+        any_studio_attivo = dipendenti.filter(permesso_studio_attivo=True).exists()
+
+        if self.request.user.is_superuser:
+            emps = dipendenti
+        else:
+            try:
+                emps = [Employee.objects.get(user=self.request.user)]
+            except Employee.DoesNotExist:
+                emps = []
+
+        employees_json = []
+        for emp in emps:
+            try:
+                bal = svc.BalanceCalculator(emp, anno, mese)
+                saldi = bal.calculate()
+            except Exception:
+                saldi = BalanceService.get_current_balance(emp, anno, mese)
+
+            entry = {
+                'id': emp.pk,
+                'name': emp.user.get_full_name(),
+                'rol':    {k: str(round(float(v), 2)) for k, v in saldi.get('rol', {}).items()},
+                'exfest': {k: str(round(float(v), 2)) for k, v in saldi.get('exfest', {}).items()},
+                'ferie':  {k: str(round(float(v), 2)) for k, v in saldi.get('ferie', {}).items()},
+            }
+            if any_studio_attivo:
+                entry['studio'] = {k: str(round(float(v), 2)) for k, v in saldi.get('studio', {}).items()}
+            employees_json.append(entry)
+
+        import json
+        context['saldi_iniziali'] = json.dumps({
+            'mese': mese, 'anno': anno,
+            'any_studio_attivo': any_studio_attivo,
+            'employees': employees_json,
+        })
+        context['any_studio_attivo'] = any_studio_attivo
+        context['saldi_ajax_url'] = reverse('saldi_ajax')
+        return context
+
 
 class PermessiListaView(LoginRequiredMixin, ListView):
     model = PermessiRichiesta
@@ -907,6 +953,73 @@ def riporta_saldi_dicembre_gennaio(request):
         messages.error(request, f'Errore durante il riporto saldi: {str(e)}')
         logger.error(f"Errore generale riporto saldi: {str(e)}", exc_info=True)
         return redirect('presenze_riepilogo')
+
+
+## SALDI AJAX
+
+@login_required
+def saldi_ajax(request):
+    """
+    Endpoint AJAX per i saldi ore — usato dalla schermata inserimento permesso.
+    GET params: employee_id (opzionale, solo superuser), mese, anno.
+    """
+    from django.http import JsonResponse
+    import json as _json
+    from . import services as svc
+
+    oggi = date.today()
+    try:
+        mese = int(request.GET.get('mese', oggi.month))
+        anno = int(request.GET.get('anno', oggi.year))
+    except (ValueError, TypeError):
+        return JsonResponse({'error': 'Parametri non validi'}, status=400)
+
+    if not (1 <= mese <= 12) or not (2000 <= anno <= 2100):
+        return JsonResponse({'error': 'Parametri fuori range'}, status=400)
+
+    dipendenti_qs = Employee.objects.select_related('user').order_by('user__first_name', 'user__last_name')
+    any_studio_attivo = dipendenti_qs.filter(permesso_studio_attivo=True).exists()
+
+    if request.user.is_superuser:
+        employee_id = request.GET.get('employee_id')
+        if employee_id:
+            try:
+                emps = [dipendenti_qs.get(pk=int(employee_id))]
+            except (Employee.DoesNotExist, ValueError):
+                return JsonResponse({'error': 'Dipendente non trovato'}, status=404)
+        else:
+            emps = list(dipendenti_qs)
+    else:
+        try:
+            emps = [Employee.objects.get(user=request.user)]
+        except Employee.DoesNotExist:
+            return JsonResponse({'error': 'Dipendente non trovato'}, status=404)
+
+    employees_json = []
+    for emp in emps:
+        try:
+            bal = svc.BalanceCalculator(emp, anno, mese)
+            saldi = bal.calculate()
+        except Exception:
+            saldi = BalanceService.get_current_balance(emp, anno, mese)
+
+        entry = {
+            'id': emp.pk,
+            'name': emp.user.get_full_name(),
+            'rol':    {k: str(round(float(v), 2)) for k, v in saldi.get('rol', {}).items()},
+            'exfest': {k: str(round(float(v), 2)) for k, v in saldi.get('exfest', {}).items()},
+            'ferie':  {k: str(round(float(v), 2)) for k, v in saldi.get('ferie', {}).items()},
+        }
+        if any_studio_attivo:
+            entry['studio'] = {k: str(round(float(v), 2)) for k, v in saldi.get('studio', {}).items()}
+        employees_json.append(entry)
+
+    return JsonResponse({
+        'mese': mese,
+        'anno': anno,
+        'any_studio_attivo': any_studio_attivo,
+        'employees': employees_json,
+    })
 
 
 ##  GESTIONE FESTIVITA
