@@ -3,113 +3,131 @@
 {% load time_filters %}
 {% block content %}
 <div class="container container-permessi">
-  <div class="div-intestazione">
-    <h1 class="jost-font">Permessi e Ferie</h1>
-    
 
-    <!-- Filtri -->
-    <form method="get" class="row g-2 mb-3" id="filter-form">
-      {% if user.is_superuser %}
-      <div class="col div-sel-permessi">
-        <select name="dipendente" class="form-select select-lista">
-          <option value="">-- Tutti i dipendenti --</option>
-          {% for emp in dipendenti %}
-            <option value="{{ emp.id }}" {% if emp.id|stringformat:"s" == selected.dipendente %}selected{% endif %}>
-              {{ emp.user.get_full_name }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      {% endif %}
-      <div class="col div-sel-permessi">
-        <select name="mese" class="form-select select-lista">
-          <option value="">-- Tutti i mesi --</option>
-          {% for m in mesi %}
-            <option value="{{ m }}" {% if m|stringformat:"s" == selected.mese %}selected{% endif %}>{{ m }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="col div-sel-permessi">
-        <select name="tipo" class="form-select select-lista">
-          <option value="">-- Tutti i tipi --</option>
-          {% for codice, nome in tipi %}
-            <option value="{{ codice }}" {% if codice == selected.tipo %}selected{% endif %}>
-              {{ nome }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="col div-reset">
-        <a href="{% url 'permessi_lista' %}" class="btn btn-viola btn-reset">Reset</a>
-      </div>
-
-    </form>
-
-    
+  <!-- HEADER -->
+  <div class="perm-header">
+    <div class="perm-header-accent"></div>
+    <div class="pl-header-wrap">
+      <h1 class="perm-title jost-font">Permessi e Ferie</h1>
+      <a href="{% url 'permesso_inserimento' %}" class="btn btn-viola btn-sm">+ Nuovo Permesso</a>
+    </div>
   </div>
 
+  <!-- FILTRI -->
+  <div class="perm-section pl-filters">
+    <p class="perm-section-label">Filtri</p>
+    <form method="get" id="filter-form">
+      <div class="pl-filters-row">
+        {% if user.is_superuser %}
+        <div class="pl-filter-group">
+          <span class="pl-filter-label">Dipendente</span>
+          <select name="dipendente" class="form-select form-control-compact">
+            <option value="">Tutti</option>
+            {% for emp in dipendenti %}
+              <option value="{{ emp.id }}" {% if emp.id|stringformat:"s" == selected.dipendente %}selected{% endif %}>
+                {{ emp.user.get_full_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="pl-filter-group">
+          <span class="pl-filter-label">Mese</span>
+          <select name="mese" class="form-select form-control-compact">
+            <option value="">Tutti i mesi</option>
+            {% for num, nome in mesi %}
+              <option value="{{ num }}" {% if num|stringformat:"s" == selected.mese %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="pl-filter-group">
+          <span class="pl-filter-label">Tipo</span>
+          <select name="tipo" class="form-select form-control-compact">
+            <option value="">Tutti i tipi</option>
+            {% for codice, nome in tipi %}
+              <option value="{{ codice }}" {% if codice == selected.tipo %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="pl-filter-group pl-filter-reset">
+          <a href="{% url 'permessi_lista' %}" class="btn btn-secondary btn-reset-list btn-sm">Reset</a>
+        </div>
+      </div>
+    </form>
+  </div>
 
+  <!-- TABELLA -->
   <div class="display-column">
     <form method="post" action="{% url 'permessi_elimina_multipli' %}">
       {% csrf_token %}
-      <table class="table table-dark table-hover table-bordered text-center">
+
+      {% if user.is_superuser and object_list %}
+      <div class="d-flex justify-content-end mb-2">
+        <button type="submit" class="btn btn-danger btn-sm"
+                onclick="return confirm('Eliminare i permessi selezionati?')">
+          ✕ Elimina selezionati
+        </button>
+      </div>
+      {% endif %}
+
+      <table class="table festivita-table text-center">
         <thead>
           <tr>
-            {% if user.is_superuser %}
-            <th><input type="checkbox" id="check-all"></th>
-            {% endif %}
-            <th>Dipendente</th><th>Data</th><th>Ore</th><th>Tipo</th><th>Note</th>
+            {% if user.is_superuser %}<th style="width:36px;"><input type="checkbox" id="check-all"></th>{% endif %}
+            <th>Dipendente</th>
+            <th>Data</th>
+            <th>Orario</th>
+            <th>Ore</th>
+            <th>Tipo</th>
+            <th>Note</th>
+            <th>Azioni</th>
           </tr>
         </thead>
         <tbody>
           {% for lr in object_list %}
-            <tr>
-              {% if user.is_superuser %}
-              <td><input type="checkbox" name="ids" value="{{ lr.id }}"></td>
-              {% endif %}
-              <td>{{ lr.employee.user.first_name }}</td>
-              <td>{{ lr.date|date:"d/m/Y" }}</td>
-              <td>{{ lr.hours|to_hm }}</td>
-              <td>{{ lr.get_leave_type_display }}</td>
-              <td>{{ lr.note }}</td>
-            </tr>
+          <tr>
+            {% if user.is_superuser %}<td><input type="checkbox" name="ids" value="{{ lr.id }}"></td>{% endif %}
+            <td>{{ lr.employee.user.first_name }} {{ lr.employee.user.last_name }}</td>
+            <td class="text-nowrap">{{ lr.date|date:"d/m/Y" }}</td>
+            <td class="text-nowrap pl-orario">{{ lr.ora_inizio|time:"H:i" }}–{{ lr.ora_fine|time:"H:i" }}</td>
+            <td>{{ lr.hours|to_hm }}</td>
+            <td><span class="badge-leave badge-leave-{{ lr.leave_type }}">{{ lr.get_leave_type_display }}</span></td>
+            <td class="pl-note">{{ lr.note|truncatechars:40 }}</td>
+            <td class="text-nowrap">
+              <a href="{% url 'permesso_modifica' lr.pk %}" class="btn-tbl-edit">✏</a>
+              <a href="{% url 'permesso_elimina' lr.pk %}" class="btn-tbl-delete ms-1">🗑</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="{% if user.is_superuser %}8{% else %}7{% endif %}" class="pl-empty-state">
+              Nessun permesso trovato per i filtri selezionati.
+            </td>
+          </tr>
           {% endfor %}
         </tbody>
       </table>
-      {% if user.is_superuser %}
-      <button type="submit" class="btn btn-danger mt-2">Elimina selezionati</button>
-      {% endif %}
     </form>
   </div>
 
-  
 </div>
 
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById("filter-form");
-
-    // ascolta tutti i select e input nel form
-    const inputs = form.querySelectorAll("select, input");
-
-    inputs.forEach(el => {
-      el.addEventListener("change", function () {
-        form.submit();
-      });
-    });
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.getElementById("filter-form");
+  form.querySelectorAll("select").forEach(el => {
+    el.addEventListener("change", () => form.submit());
   });
-</script>
 
-
-<script>
-document.addEventListener("DOMContentLoaded", function() {
+  {% if user.is_superuser %}
   const checkAll = document.getElementById("check-all");
-  checkAll.addEventListener("change", function() {
-    document.querySelectorAll('input[name="ids"]').forEach(cb => cb.checked = checkAll.checked);
-  });
+  if (checkAll) {
+    checkAll.addEventListener("change", function () {
+      document.querySelectorAll('input[name="ids"]').forEach(cb => cb.checked = checkAll.checked);
+    });
+  }
+  {% endif %}
 });
 </script>
 
-
-  
 {% endblock %}

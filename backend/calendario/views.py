@@ -321,7 +321,9 @@ class PermessiListaView(LoginRequiredMixin, ListView):
             ctx["dipendenti"] = Employee.objects.select_related("user")
         else:
             ctx["dipendenti"] = Employee.objects.filter(user=self.request.user)
-        ctx["mesi"] = range(1, 13)
+        _mesi_ita = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+                     'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre']
+        ctx["mesi"] = list(enumerate(_mesi_ita, start=1))
         ctx["tipi"] = LEAVE_TYPES
         ctx["selected"] = self.request.GET
         return ctx
