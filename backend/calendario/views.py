@@ -31,7 +31,7 @@ from django.forms import modelformset_factory
 from .business_logic.balance_service import BalanceService
 from .business_logic.permessi_service import PermessiService
 from .constants import MONTHS_IT, WEEKDAYS_IT, LEAVE_TYPES
-from .exceptions import CalendarioException
+from .exceptions import CalendarioException, PermessoDuplicatoTipoError
 from .forms import *
 from .models import *
 
@@ -209,6 +209,10 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
             
             return redirect(self.success_url)
             
+        except PermessoDuplicatoTipoError as e:
+            form.add_error(None, e.message)
+            return self.form_invalid(form)
+
         except CalendarioException as e:
             logger.error(f"CalendarioException durante creazione permesso: {e}")
             # Il middleware si occuperà di gestire l'errore
@@ -519,17 +523,20 @@ def calcola_presenze_mese(request):
             righe["tot_O"] += ore_lavorate
             righe["tot_S"] += ore_extra
 
-            # colonna P: etichetta permessi
+            # colonna P: etichetta permessi (tipi unici, ordine preservato)
             if permessi_giorno:
+                tipi_unici = list(dict.fromkeys(
+                    p.leave_type for p in permessi_giorno if p.leave_type != "straordinario"
+                ))
                 label = "".join(
-                    "F" if p.leave_type == "ferie" else
-                    "RL" if p.leave_type == "rol" else
-                    "PF" if p.leave_type == "exfest" else
-                    "MA" if p.leave_type == "malattia" else
-                    "PL" if p.leave_type == "lutto" else
-                    "104" if p.leave_type == "104" else
-                    "P1" if p.leave_type == "studio" else ""
-                    for p in permessi_giorno if p.leave_type != "straordinario"
+                    "F"   if lt == "ferie" else
+                    "RL"  if lt == "rol" else
+                    "PF"  if lt == "exfest" else
+                    "MA"  if lt == "malattia" else
+                    "PL"  if lt == "lutto" else
+                    "104" if lt == "104" else
+                    "P1"  if lt == "studio" else ""
+                    for lt in tipi_unici
                 )
                 righe["P"].append(label)
             else:

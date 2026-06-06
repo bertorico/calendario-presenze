@@ -139,6 +139,22 @@ class PermessiRichiesta(models.Model):
                     f"con orario {self.ora_inizio.strftime('%H:%M')}-{self.ora_fine.strftime('%H:%M')}. "
                     "Se vuoi modificarlo, elimina quello esistente."
                 )
+
+        # Verifica stesso tipo nello stesso giorno
+        if employee and self.date and self.leave_type:
+            stessi_tipo = PermessiRichiesta.objects.filter(
+                employee=employee,
+                date=self.date,
+                leave_type=self.leave_type
+            )
+            if self.pk:
+                stessi_tipo = stessi_tipo.exclude(pk=self.pk)
+            if stessi_tipo.exists():
+                raise ValidationError(
+                    f"Esiste già un permesso di tipo '{self.get_leave_type_display()}' "
+                    f"per il {self.date.strftime('%d/%m/%Y')}. "
+                    "Non è possibile inserire lo stesso tipo di permesso due volte nello stesso giorno."
+                )
     
     @staticmethod
     def _get_pausa_pranzo_orari(employee):

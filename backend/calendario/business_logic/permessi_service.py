@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from ..models import PermessiRichiesta, Employee, Festivita
 from ..exceptions import (
     PermessoSovrappostoError,
+    PermessoDuplicatoTipoError,
     CalendarioException
 )
 from ..utils import load_festivita, is_giorno_lavorativo
@@ -30,14 +31,25 @@ class PermessiService:
             yield start_date + timedelta(n)
     
     @classmethod
-    def verifica_sovrapposizione(cls, employee, data, ora_inizio, ora_fine, exclude_id=None):
+    def verifica_sovrapposizione(cls, employee, data, ora_inizio, ora_fine, exclude_id=None, leave_type=None):
         """
         Verifica se esiste già un permesso sovrapposto o duplicato.
 
         Raises:
+            PermessoDuplicatoTipoError: Se esiste già un permesso dello stesso tipo nello stesso giorno
             PermessoSovrappostoError: Se esiste un permesso con orari sovrapposti
             ValidationError: Se esiste un permesso con orari identici (duplicato)
         """
+        # Controllo stesso tipo nello stesso giorno
+        if leave_type:
+            qs = PermessiRichiesta.objects.filter(employee=employee, date=data, leave_type=leave_type)
+            if exclude_id:
+                qs = qs.exclude(id=exclude_id)
+            if qs.exists():
+                from ..constants import LEAVE_TYPES
+                tipo_display = dict(LEAVE_TYPES).get(leave_type, leave_type)
+                raise PermessoDuplicatoTipoError(data, tipo_display)
+
         permessi_esistenti = PermessiRichiesta.objects.filter(
             employee=employee,
             date=data
@@ -103,8 +115,8 @@ class PermessiService:
                 if leave_type in ['ferie', 'rol', 'exfest', '104', 'studio'] and not is_giorno_lavorativo(giorno, festivita_cache):
                     continue
                 
-                # Verifica sovrapposizioni
-                cls.verifica_sovrapposizione(employee, giorno, ora_inizio, ora_fine)
+                # Verifica sovrapposizioni e tipo duplicato
+                cls.verifica_sovrapposizione(employee, giorno, ora_inizio, ora_fine, leave_type=leave_type)
                 
                 # Crea il permesso
                 permesso = PermessiRichiesta.objects.create(
@@ -129,6 +141,8 @@ class PermessiService:
             
             return permessi_creati
             
+        except CalendarioException:
+            raise
         except Exception as e:
             # In caso di errore, rollback automatico grazie a @transaction.atomic
             logger.error(f"Errore nella creazione permessi: {e}")
