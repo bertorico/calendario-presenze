@@ -4,15 +4,15 @@
 {% block content %}
   <div class="container-permessi-compact">
 
-    <div class="header-section">
-      <div class="title-centered">
-        <h1 class="jost-font form-title">Inserisci Permesso</h1>
+    <!-- Header rinnovato -->
+    <div class="perm-header">
+      <div class="perm-header-accent"></div>
+      <div class="perm-header-top">
+        <h1 class="perm-title jost-font">Inserisci Permesso</h1>
+        <button type="button" id="info-toggle"
+                class="btn-info-floating"
+                title="Informazioni">ℹ️</button>
       </div>
-
-      <button type="button" id="info-toggle"
-              class="btn-info-floating"
-              title="Informazioni">ℹ️</button>
-
       <div id="info-box" class="info-popup">
         <div class="info-content">
           <p>• Una volta salvato <strong>non sarà modificabile</strong></p>
@@ -23,7 +23,6 @@
 
     <form method="post">{% csrf_token %}
 
-      <!-- Mostra errori generali del form -->
       {% if form.non_field_errors %}
         <div class="alert alert-danger">
           {% for error in form.non_field_errors %}
@@ -32,7 +31,6 @@
         </div>
       {% endif %}
 
-      <!-- Utente solo se Superuser - Centrato -->
       {% if user.is_superuser %}
       <div class="field-group-center">
         <label for="id_employee" class="field-label">Dipendente</label>
@@ -47,42 +45,42 @@
       </div>
       {% endif %}
 
-      <!-- Layout principale: Orari a sinistra, Date a destra -->
+      <!-- Layout principale: sezioni card affiancate -->
       <div class="main-layout">
-        <!-- Colonna sinistra: Orari -->
-        <div class="left-column">
-          <div class="time-group-vertical">
-            <label class="field-label">Orario</label>
-            <div class="time-inputs-vertical">
-              <div class="time-field">
-                <label for="id_ora_inizio" class="time-label">Da</label>
-                {{ form.ora_inizio|add_class:"form-control-time" }}
-                {% if form.ora_inizio.errors %}
-                  <div class="error-text">
-                    {% for error in form.ora_inizio.errors %}
-                      <small>{{ error }}</small>
-                    {% endfor %}
-                  </div>
-                {% endif %}
-              </div>
-              <div class="time-field">
-                <label for="id_ora_fine" class="time-label" style="margin: 10px 0 0 0 !important;">A</label>
-                {{ form.ora_fine|add_class:"form-control-time" }}
-                {% if form.ora_fine.errors %}
-                  <div class="error-text">
-                    {% for error in form.ora_fine.errors %}
-                      <small>{{ error }}</small>
-                    {% endfor %}
-                  </div>
-                {% endif %}
-              </div>
+
+        <!-- Sezione sinistra: Orario -->
+        <div class="perm-section left-column">
+          <div class="perm-section-label">Orario</div>
+          <div class="time-inputs-vertical">
+            <div class="time-field">
+              <label for="id_ora_inizio" class="time-label">Da</label>
+              {{ form.ora_inizio|add_class:"form-control-time" }}
+              {% if form.ora_inizio.errors %}
+                <div class="error-text">
+                  {% for error in form.ora_inizio.errors %}
+                    <small>{{ error }}</small>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="time-field">
+              <label for="id_ora_fine" class="time-label">A</label>
+              {{ form.ora_fine|add_class:"form-control-time" }}
+              {% if form.ora_fine.errors %}
+                <div class="error-text">
+                  {% for error in form.ora_fine.errors %}
+                    <small>{{ error }}</small>
+                  {% endfor %}
+                </div>
+              {% endif %}
             </div>
           </div>
         </div>
 
-        <!-- Colonna destra: Date e Tipo -->
-        <div class="right-column">
-          <!-- Date in riga -->
+        <!-- Sezione destra: Periodo + Tipo -->
+        <div class="perm-section right-column">
+          <div class="perm-section-label">Periodo &amp; Tipo</div>
+
           <div class="date-row-compact">
             <div class="date-field">
               <label for="id_date" class="field-label">Data</label>
@@ -109,10 +107,10 @@
             </div>
           </div>
 
-          <!-- Tipo permesso -->
           <div class="type-field-full">
             <label for="id_leave_type" class="field-label">Tipo</label>
             {{ form.leave_type|add_class:"form-select-compact" }}
+            <div id="tipo-badge" class="tipo-badge-wrap"></div>
             {% if form.leave_type.errors %}
               <div class="error-text">
                 {% for error in form.leave_type.errors %}
@@ -136,7 +134,6 @@
           </div>
         {% endif %}
       </div>
-
 
       <div class="button-group">
         <button type="submit" id="submit-btn" class="btn btn-save">Salva Permesso</button>
@@ -399,6 +396,42 @@
   });
 </script>
 
+<!-- Badge colore tipo permesso -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const TIPO_COLORS = {
+      ferie:         { bg: '#1b4332', border: '#2d6a4f', text: '#52b788', label: 'Ferie' },
+      rol:           { bg: '#1a3a5c', border: '#2a6496', text: '#74b9e8', label: 'ROL' },
+      exfest:        { bg: '#3d2b00', border: '#7d5a00', text: '#ffc107', label: 'Ex Festività' },
+      malattia:      { bg: '#3d1515', border: '#7d2a2a', text: '#ef9a9a', label: 'Malattia' },
+      lutto:         { bg: '#1a1a2e', border: '#3a3a5c', text: '#9fa8da', label: 'Lutto' },
+      '104':         { bg: '#0d3333', border: '#1a6666', text: '#4dd0e1', label: '104' },
+      straordinario: { bg: '#2d2000', border: '#5a4000', text: '#ffe082', label: 'Straordinario' },
+      studio:        { bg: '#2d0d3d', border: '#5a1a7a', text: '#ce93d8', label: 'P. Studio' },
+    };
+
+    const sel   = document.getElementById('id_leave_type');
+    const badge = document.getElementById('tipo-badge');
+
+    function aggiornaBadge() {
+      const val = sel.value;
+      const cfg = TIPO_COLORS[val];
+      if (!cfg) {
+        badge.innerHTML = '';
+        return;
+      }
+      badge.innerHTML = `<span class="tipo-pill" style="
+        background:${cfg.bg};
+        border:1px solid ${cfg.border};
+        color:${cfg.text};
+      ">${cfg.label}</span>`;
+    }
+
+    sel.addEventListener('change', aggiornaBadge);
+    aggiornaBadge();
+  });
+</script>
+
 
 <!-- Saldi Ore — logica JS -->
 <script>
@@ -420,7 +453,6 @@
   function fmt(val) {
     const n = parseFloat(val);
     if (isNaN(n)) return val;
-    // mostra 2 decimali, virgola italiana
     return n.toFixed(2).replace('.', ',');
   }
 
