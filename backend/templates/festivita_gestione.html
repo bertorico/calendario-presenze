@@ -5,25 +5,27 @@
 
 {% block content %}
 <div class="container container-permessi container-festivita">
+
   <!-- INTESTAZIONE -->
-  <div class="div-intestazione">
+  <div class="festivita-page-header">
     <h2 class="jost-font">Ferie e Festività Massive</h2>
 
-    <!-- Filtro anno -->
-    <form method="get" class="mb-3" id="filter-form">
-      <div class="row g-3 align-items-end">
-        <div class="col-md-3">
-          <input type="number" name="anno" id="anno" class="form-control w160" value="{{ anno }}">
-        </div>
-      </div>
-    </form>
+    <!-- Navigatore anno con frecce -->
+    <div class="festivita-year-nav">
+      <a href="?anno={{ anno|add:'-1' }}" class="btn btn-year">&#8249;</a>
+      <form method="get" id="filter-form" style="margin:0;padding:0;">
+        <input type="number" name="anno" id="anno"
+               class="year-display-input" value="{{ anno }}">
+      </form>
+      <a href="?anno={{ anno|add:'1' }}" class="btn btn-year">&#8250;</a>
+    </div>
   </div>
 
   <!-- DUE FORM AFFIANCATI -->
   <div class="festivita-columns">
 
   <!-- FORM INSERIMENTO PERMESSI MASSIVI -->
-  <div class="card bg-dark text-white mb-4">
+  <div class="card card-festivita mb-4">
     <div class="card-header">
       <h5 class="mb-0">👥 Inserimento Permessi Massivi</h5>
     </div>
@@ -52,8 +54,8 @@
               </label>
             </div>
 
-            <!-- Lista Dipendenti con Checkbox -->
-            <div id="dipendenti-container" class="border border-secondary rounded p-3" style="max-height: 200px; overflow-y: auto;">
+            <!-- Lista Dipendenti scrollabile -->
+            <div id="dipendenti-container" class="dipendenti-scroll">
               {% for dipendente in form_permessi.dipendenti %}
                 <div class="form-check">
                   {{ dipendente.tag }}
@@ -159,9 +161,9 @@
   </div>
 
   <!-- FORM INSERIMENTO NUOVA FESTIVITÀ -->
-  <div class="card bg-dark text-white mb-4" style="align-self: flex-start;">
+  <div class="card card-festivita mb-4" style="align-self: flex-start;">
     <div class="card-header">
-      <h5 class="mb-0">➕ Aggiungi Nuova Festività</h5>
+      <h5 class="mb-0">🗓️ Aggiungi Nuova Festività</h5>
     </div>
     <div class="card-body">
       <form method="post">
@@ -243,18 +245,22 @@
 
   </div><!-- /festivita-columns -->
 
+  <!-- SEPARATORE SEZIONE -->
+  <div class="festivita-section-divider"></div>
+
   <!-- TABELLE AFFIANCATE -->
-  <div class="festivita-columns mt-3">
+  <div class="festivita-columns mt-1">
 
     <!-- Colonna sinistra: Festività Ricorrenti -->
     <div>
-      <h4 class="mb-3">Festività Ricorrenti</h4>
+      <h4 class="festivita-table-section-title mb-3">Festività Ricorrenti</h4>
       <div class="table-responsive">
-        <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
-          <thead class="table-light">
+        <table class="table table-dark table-hover table-sm festivita-table">
+          <thead>
             <tr>
               <th>Nome</th>
               <th>Data</th>
+              <th>Tipo</th>
               <th>Azioni</th>
             </tr>
           </thead>
@@ -263,20 +269,27 @@
               {% for festa in festivita_ricorrenti %}
                 <tr>
                   <td class="text-start">{{ festa.nome }}</td>
-                  <td>{{ festa.data|date:"d/m/Y" }}</td>
+                  <td>{{ festa.data|date:"d/m" }}</td>
                   <td>
-                    <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
-                      ✏️
+                    {% if festa.ricorrente %}
+                      <span class="badge-ricorrente">Annuale</span>
+                    {% else %}
+                      <span class="badge-specifica">Specifica</span>
+                    {% endif %}
+                  </td>
+                  <td style="white-space:nowrap;">
+                    <a href="{% url 'festivita_modifica' festa.pk %}" class="btn-tbl-edit" title="Modifica">
+                      ✏ Modifica
                     </a>
-                    <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
-                      🗑️
+                    <a href="{% url 'festivita_elimina' festa.pk %}" class="btn-tbl-delete" title="Elimina">
+                      🗑 Elimina
                     </a>
                   </td>
                 </tr>
               {% endfor %}
             {% else %}
-              <tr>
-                <td colspan="3" class="text-muted">Nessuna festività ricorrente presente</td>
+              <tr class="empty-row">
+                <td colspan="4" class="text-center">Nessuna festività ricorrente presente</td>
               </tr>
             {% endif %}
           </tbody>
@@ -286,13 +299,14 @@
 
     <!-- Colonna destra: Chiusure anno -->
     <div>
-      <h4 class="mb-3">Chiusure {{ anno }}</h4>
+      <h4 class="festivita-table-section-title mb-3">Chiusure {{ anno }}</h4>
       <div class="table-responsive">
-        <table class="table table-dark table-hover table-bordered table-sm text-center align-middle">
-          <thead class="table-light">
+        <table class="table table-dark table-hover table-sm festivita-table">
+          <thead>
             <tr>
               <th>Nome</th>
               <th>Data</th>
+              <th>Tipo</th>
               <th>Azioni</th>
             </tr>
           </thead>
@@ -303,18 +317,25 @@
                   <td class="text-start">{{ festa.nome }}</td>
                   <td>{{ festa.data|date:"d/m/Y" }}</td>
                   <td>
-                    <a href="{% url 'festivita_modifica' festa.pk %}" class="btn btn-sm btn-warning" title="Modifica">
-                      ✏️
+                    {% if festa.ricorrente %}
+                      <span class="badge-ricorrente">Annuale</span>
+                    {% else %}
+                      <span class="badge-specifica">Specifica</span>
+                    {% endif %}
+                  </td>
+                  <td style="white-space:nowrap;">
+                    <a href="{% url 'festivita_modifica' festa.pk %}" class="btn-tbl-edit" title="Modifica">
+                      ✏ Modifica
                     </a>
-                    <a href="{% url 'festivita_elimina' festa.pk %}" class="btn btn-sm btn-danger" title="Elimina">
-                      🗑️
+                    <a href="{% url 'festivita_elimina' festa.pk %}" class="btn-tbl-delete" title="Elimina">
+                      🗑 Elimina
                     </a>
                   </td>
                 </tr>
               {% endfor %}
             {% else %}
-              <tr>
-                <td colspan="3" class="text-muted">Nessuna festività specifica per {{ anno }}</td>
+              <tr class="empty-row">
+                <td colspan="4" class="text-center">Nessuna festività specifica per {{ anno }}</td>
               </tr>
             {% endif %}
           </tbody>
@@ -326,12 +347,12 @@
 </div>
 
 <script>
-  /* Filtra appena cambio anno */
+  /* Filtra appena cambio anno tramite input */
   document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById("filter-form");
-    const annoInput = form.querySelector("input[name='anno']");
+    const annoInput = document.getElementById("anno");
+    const filterForm = document.getElementById("filter-form");
 
-    annoInput.addEventListener("change", () => form.submit());
+    annoInput.addEventListener("change", () => filterForm.submit());
   });
 </script>
 
@@ -342,22 +363,17 @@
     const dipendentiContainer = document.getElementById("dipendenti-container");
     const checkboxesDipendenti = dipendentiContainer.querySelectorAll("input[type='checkbox']");
 
-    // Quando si seleziona "Tutti i dipendenti"
     checkboxTutti.addEventListener("change", function () {
       if (this.checked) {
-        // Seleziona tutti i dipendenti
         checkboxesDipendenti.forEach(cb => cb.checked = true);
-        // Disabilita i checkbox individuali (opzionale)
         dipendentiContainer.style.opacity = "0.5";
         dipendentiContainer.style.pointerEvents = "none";
       } else {
-        // Riabilita i checkbox individuali
         dipendentiContainer.style.opacity = "1";
         dipendentiContainer.style.pointerEvents = "auto";
       }
     });
 
-    // Se un dipendente viene deselezionato manualmente, deseleziona "Tutti"
     checkboxesDipendenti.forEach(cb => {
       cb.addEventListener("change", function () {
         if (!this.checked && checkboxTutti.checked) {
@@ -368,7 +384,6 @@
       });
     });
 
-    // Inizializza stato al caricamento
     if (checkboxTutti.checked) {
       dipendentiContainer.style.opacity = "0.5";
       dipendentiContainer.style.pointerEvents = "none";
