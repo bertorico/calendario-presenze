@@ -140,20 +140,20 @@ class PermessiRichiesta(models.Model):
                     "Se vuoi modificarlo, elimina quello esistente."
                 )
 
-        # Verifica stesso tipo nello stesso giorno
+        # Verifica tipo diverso nello stesso giorno
         if employee and self.date and self.leave_type:
-            stessi_tipo = PermessiRichiesta.objects.filter(
+            tipo_diverso = PermessiRichiesta.objects.filter(
                 employee=employee,
-                date=self.date,
-                leave_type=self.leave_type
-            )
+                date=self.date
+            ).exclude(leave_type=self.leave_type)
             if self.pk:
-                stessi_tipo = stessi_tipo.exclude(pk=self.pk)
-            if stessi_tipo.exists():
+                tipo_diverso = tipo_diverso.exclude(pk=self.pk)
+            if tipo_diverso.exists():
+                existing = tipo_diverso.first()
                 raise ValidationError(
-                    f"Esiste già un permesso di tipo '{self.get_leave_type_display()}' "
-                    f"per il {self.date.strftime('%d/%m/%Y')}. "
-                    "Non è possibile inserire lo stesso tipo di permesso due volte nello stesso giorno."
+                    f"Il giorno {self.date.strftime('%d/%m/%Y')} ha già un permesso di tipo "
+                    f"'{existing.get_leave_type_display()}'. "
+                    "Non è possibile inserire due tipi di permesso diversi nello stesso giorno."
                 )
     
     @staticmethod

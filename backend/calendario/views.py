@@ -31,7 +31,7 @@ from django.forms import modelformset_factory
 from .business_logic.balance_service import BalanceService
 from .business_logic.permessi_service import PermessiService
 from .constants import MONTHS_IT, WEEKDAYS_IT, LEAVE_TYPES
-from .exceptions import CalendarioException, PermessoDuplicatoTipoError
+from .exceptions import CalendarioException, PermessoDiversoTipoError
 from .forms import *
 from .models import *
 
@@ -209,7 +209,7 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
             
             return redirect(self.success_url)
             
-        except PermessoDuplicatoTipoError as e:
+        except PermessoDiversoTipoError as e:
             form.add_error(None, e.message)
             return self.form_invalid(form)
 
