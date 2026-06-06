@@ -165,7 +165,7 @@ calendario_docker/
 - **calcola_ore_maturate_mese(emp, tipo, anno, mese)**: Calcolo rate maturazione mensile
   - Ferie: 173h/12 mesi, scalato per part-time
   - ExFest: 32h/12 mesi, scalato per part-time
-  - ROL: variabile per anzianita (0-2 anni: 40h, 2-4: 72h, 4-8: 76h, 8+: 104h), scalato per part-time
+  - ROL: variabile per anzianita (sotto 3 anni: 0h; 3° anno: 28h/anno con rate dimezzato; dal 4° anno completato: 56h/anno), scalato per part-time
   - Studio: ore annue intere a gennaio, **NO scaling part-time**
   - Precisione 8 decimali
 

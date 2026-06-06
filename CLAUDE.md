@@ -12,7 +12,9 @@ ore dei dipendenti (part-time, permesso studio, festività, calcolo automatico o
 > `run-calendario-docker`** → [.claude/skills/run-calendario-docker/SKILL.md](.claude/skills/run-calendario-docker/SKILL.md)
 > e [reference.md](.claude/skills/run-calendario-docker/reference.md). La skill copre anche
 > come avviare, testare e fare screenshot dell'app. Consultala ogni volta che serve contesto
-> sul codice o sull'esecuzione.
+> sul codice o sull'esecuzione. Aggiornala ogni volta necessario, dopo cambiamenti che ne impattano il contenuto ma anche quando si evolve, vengono fatti fix e il resto che ritieni necessario o opportuno.
+
+
 
 ## Architettura
 
@@ -73,7 +75,8 @@ In dev (`DEBUG=True`) l'entrypoint crea il superuser **`admin` / `admin123`**.
 - **Permesso Studio**: ore annue intere caricate a gennaio, **NON** scalate per part-time
   (a differenza di ferie/rol/exfest). Configurabile per dipendente.
 - **Maturazione mensile** (`calendario/utils.py`): Ferie 173h/anno, ExFest 32h/anno, ROL per
-  anzianità (40/72/76/104h), tutte scalate part-time tranne Studio.
+  anzianità (0h sotto i 3 anni · 28h/anno al 3° anno con rate dimezzato · 56h/anno dal 4°
+  anno completato in poi), tutte scalate part-time tranne Studio.
 - **Migrazioni** sempre via container; i modelli chiamano `full_clean()` nel `save()`.
 - **Cache saldi** via `BalanceService` (Redis); invalidare solo dopo save/delete permessi.
 - **Notifiche email** automatiche agli admin a ogni permesso, con rate limiting configurabile.

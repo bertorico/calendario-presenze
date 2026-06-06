@@ -10,7 +10,6 @@ from django.template.loader import render_to_string
 from django.core.cache import cache
 
 from ..validators import validate_email_rate_limit
-from ..models import Festivita
 from ..utils import calcola_giorni_lavorativi
 
 logger = logging.getLogger('calendario')
@@ -60,7 +59,7 @@ class EmailService:
             # Calcola giorni lavorativi se è un range
             giorni_lavorativi = 0
             if data_fine and data_fine != permesso.date:
-                giorni_lavorativi = cls._calcola_giorni_lavorativi(permesso.date, data_fine)
+                giorni_lavorativi = calcola_giorni_lavorativi(permesso.date, data_fine)
                 data_fine_it = f"{data_fine.day} {cls.MESI_IT[data_fine.month]} {data_fine.year}"
                 subject = (f"{permesso.get_leave_type_display().upper()} richiesto da "
                           f"{permesso.employee.user.get_full_name()} dal {data_it} al {data_fine_it}")
@@ -125,12 +124,7 @@ class EmailService:
         except Exception as e:
             logger.error(f"Errore invio email per permesso {permesso.id}: {e}")
             return False
-    
-    @classmethod
-    def _calcola_giorni_lavorativi(cls, data_inizio, data_fine):
-        """Calcola giorni lavorativi escludendo weekend e festività."""
-        return calcola_giorni_lavorativi(data_inizio, data_fine)
-    
+
     @classmethod
     def invia_promemoria_ferie(cls, employee, ore_accumulate):
         """Invia promemoria per ferie accumulate (da usare con task periodici)."""
