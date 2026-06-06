@@ -780,6 +780,8 @@ label {
   flex-wrap: wrap;
   gap: 7px;
   margin-top: 10px;
+  width: 400px !important;
+  padding-left: 15%;
 }
 
 .tipo-pill-btn {

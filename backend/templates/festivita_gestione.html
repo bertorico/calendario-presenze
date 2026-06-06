@@ -126,7 +126,7 @@
           </div>
 
           <!-- Tipo Permesso -->
-          <div class="col-md-6">
+          <div class="col-md-6" style="width: 300px !important">
             <label for="id_leave_type" class="form-label">Tipo Permesso</label>
             {{ form_permessi.leave_type|add_class:"form-select-compact" }}
             {% if form_permessi.leave_type.errors %}
@@ -192,7 +192,7 @@
           </div>
 
           <!-- Data Inizio -->
-          <div class="col-6">
+          <div style="width: 300px !important" class="col-6">
             <label for="id_data_inizio" class="form-label">Dal Giorno</label>
             {{ form.data_inizio|add_class:"form-control-compact" }}
             {% if form.data_inizio.errors %}

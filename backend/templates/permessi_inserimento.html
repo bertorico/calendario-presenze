@@ -79,7 +79,6 @@
 
         <!-- Sezione destra: Periodo + Tipo -->
         <div class="perm-section right-column">
-          <div class="perm-section-label">Periodo &amp; Tipo</div>
 
           <div class="date-row-compact">
             <div class="date-field">
@@ -108,7 +107,7 @@
           </div>
 
           <div class="type-field-full">
-            <label class="field-label">Tipo</label>
+            <label style="padding-left: 15%" class="field-label">Tipo</label>
             {{ form.leave_type|add_class:"form-select-compact" }}
             <div id="tipo-pills-container" class="tipo-pills-grid"></div>
             {% if form.leave_type.errors %}
