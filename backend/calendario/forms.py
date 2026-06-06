@@ -37,6 +37,11 @@ class RestrictedTimeWidget(forms.Select):
             'class': 'form-control',
         })
 
+    def format_value(self, value):
+        if hasattr(value, 'strftime'):
+            value = value.strftime('%H:%M')
+        return super().format_value(value)
+
 
 class PermessiForm(forms.ModelForm):
     data_fine = forms.DateField(

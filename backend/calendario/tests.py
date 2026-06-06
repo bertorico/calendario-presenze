@@ -1,6 +1,7 @@
 from django.test import TestCase
 from django.contrib.auth.models import User
 from datetime import date, time
+from types import SimpleNamespace
 from .models import Employee, PermessiRichiesta
 from .constants import PAUSA_PRANZO_INIZIO, PAUSA_PRANZO_FINE
 
@@ -80,22 +81,19 @@ class TestCalcoloOreEffettive(TestCase):
             )
 
     def test_dipendente_con_orari_mancanti(self):
-        """Test fallback quando dipendente ha orari None."""
-        # Crea dipendente con orari mancanti
-        user_incomplete = User.objects.create_user(username='incomplete')
-        employee_incomplete = Employee.objects.create(
-            user=user_incomplete,
-            orario_inizio_mattina=time(9, 0),
-            orario_fine_mattina=None,  # ⚠️ Campo mancante
+        """Test fallback quando dipendente ha orario_fine_mattina None."""
+        # Simula un employee con orario_fine_mattina mancante senza violare il NOT NULL del DB
+        employee_incomplete = SimpleNamespace(
+            id=999,
+            orario_fine_mattina=None,
             orario_inizio_pom=time(14, 0),
-            orario_fine_pom=time(18, 0)
         )
 
         data_test = date(2025, 1, 15)
         ore = PermessiRichiesta.calcola_ore_effettive(
             data_test, time(9, 0), time(17, 0), employee_incomplete
         )
-        # Dovrebbe usare pausa standard: 8 ore - 0.5 = 7.5 ore
+        # Fallback a pausa standard (13:00-13:30): 8 ore - 0.5 = 7.5 ore
         self.assertEqual(ore, 7.5)
 
     def test_dipendente_con_orari_inconsistenti(self):
