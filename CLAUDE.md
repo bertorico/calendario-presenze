@@ -15,6 +15,9 @@ ore dei dipendenti (part-time, permesso studio, festività, calcolo automatico o
 > sul codice o sull'esecuzione. Aggiornala ogni volta necessario, dopo cambiamenti che ne impattano il contenuto ma anche quando si evolve, vengono fatti fix e il resto che ritieni necessario o opportuno.
 
 
+## Utilità
+
+Per aggiornare i file statici, quando fai interventi css, tamplate, etc devi sempre riavviare tutto lo stack con `docker compose down && docker compose up -d` altrimenti non si aggiornano, aspetta sempre che tutto sia up, ci mette un po' di tempo.
 
 ## Architettura
 
