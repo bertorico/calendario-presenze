@@ -18,6 +18,7 @@ ore dei dipendenti (part-time, permesso studio, festività, calcolo automatico o
 ## Utilità
 
 Per aggiornare i file statici, quando fai interventi css, tamplate, etc devi sempre riavviare tutto lo stack con `docker compose down && docker compose up -d` altrimenti non si aggiornano, aspetta sempre che tutto sia up, ci mette un po' di tempo.
+Per playwright usa queste credenziali per testare e accedere al programma: user: root password: bertorico, per l'utente riccardo passowrd: bertorico.
 
 ## Architettura
 
