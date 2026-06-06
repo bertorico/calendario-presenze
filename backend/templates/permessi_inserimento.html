@@ -243,7 +243,7 @@
       white-space: nowrap;
       font-weight: 500;
       color: #d0b0e8;
-      min-width: 110px;
+      min-width: 180px;
     }
   </style>
 
@@ -460,7 +460,11 @@
         ${tdFirst(x.inizio)}${td(x.maturate)}${td(x.godute)}${td(x.fine)}
         ${tdFirst(f.inizio)}${td(f.maturate)}${td(f.godute)}${td(f.fine)}`;
       if (showStudio) {
-        row += `${tdFirst(s.inizio,'studio-col')}${td(s.maturate,'studio-col')}${td(s.godute,'studio-col')}${td(s.fine,'studio-col')}`;
+        if (emp.studio) {
+          row += `${tdFirst(s.inizio,'studio-col')}${td(s.maturate,'studio-col')}${td(s.godute,'studio-col')}${td(s.fine,'studio-col')}`;
+        } else {
+          row += `<td class="border-left-thick studio-col text-muted">—</td><td class="studio-col text-muted">—</td><td class="studio-col text-muted">—</td><td class="studio-col text-muted">—</td>`;
+        }
       }
       row += `</tr>`;
       return row;

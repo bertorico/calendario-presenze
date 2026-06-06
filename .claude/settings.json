@@ -1,5 +1,8 @@
 {
-  "permissions": {
+  "enabledPlugins": {
+    "playwright@claude-plugins-official": true
+  },
+    "permissions": {
     "allow": [
       "Bash(mkdir:*)",
       "Bash(python manage.py makemigrations:*)",

@@ -786,19 +786,18 @@ label {
   text-align: left !important;
 }
 
-/* Campo dipendente centrato */
+/* Campo dipendente — larghezza piena del container */
 .field-group-center {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   margin-bottom: 20px;
-  max-width: 300px;
-  margin-left: auto;
-  margin-right: auto;
+  width: 100%;
 }
 
 .field-group-center .form-select-compact {
   width: 100% !important;
+  font-size: 15px !important;
 }
 
 /* Layout principale: colonne affiancate */

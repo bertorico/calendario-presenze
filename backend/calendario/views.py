@@ -243,15 +243,17 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
         anno = oggi.year
         from . import services as svc
         dipendenti = Employee.objects.select_related('user').order_by('user__first_name', 'user__last_name')
-        any_studio_attivo = dipendenti.filter(permesso_studio_attivo=True).exists()
 
         if self.request.user.is_superuser:
-            emps = dipendenti
+            emps = list(dipendenti)
         else:
             try:
                 emps = [Employee.objects.get(user=self.request.user)]
             except Employee.DoesNotExist:
                 emps = []
+
+        # Studio visibile solo se almeno uno dei dipendenti visualizzati ha studio attivo
+        any_studio_attivo = any(emp.permesso_studio_attivo for emp in emps)
 
         employees_json = []
         for emp in emps:
@@ -268,7 +270,7 @@ class PermessiAddView(LoginRequiredMixin, CreateView):
                 'exfest': {k: str(round(float(v), 2)) for k, v in saldi.get('exfest', {}).items()},
                 'ferie':  {k: str(round(float(v), 2)) for k, v in saldi.get('ferie', {}).items()},
             }
-            if any_studio_attivo:
+            if emp.permesso_studio_attivo:
                 entry['studio'] = {k: str(round(float(v), 2)) for k, v in saldi.get('studio', {}).items()}
             employees_json.append(entry)
 
@@ -978,7 +980,6 @@ def saldi_ajax(request):
         return JsonResponse({'error': 'Parametri fuori range'}, status=400)
 
     dipendenti_qs = Employee.objects.select_related('user').order_by('user__first_name', 'user__last_name')
-    any_studio_attivo = dipendenti_qs.filter(permesso_studio_attivo=True).exists()
 
     if request.user.is_superuser:
         employee_id = request.GET.get('employee_id')
@@ -995,6 +996,9 @@ def saldi_ajax(request):
         except Employee.DoesNotExist:
             return JsonResponse({'error': 'Dipendente non trovato'}, status=404)
 
+    # La colonna Studio appare solo se almeno uno dei dipendenti restituiti ha studio attivo
+    any_studio_attivo = any(emp.permesso_studio_attivo for emp in emps)
+
     employees_json = []
     for emp in emps:
         try:
@@ -1010,7 +1014,7 @@ def saldi_ajax(request):
             'exfest': {k: str(round(float(v), 2)) for k, v in saldi.get('exfest', {}).items()},
             'ferie':  {k: str(round(float(v), 2)) for k, v in saldi.get('ferie', {}).items()},
         }
-        if any_studio_attivo:
+        if emp.permesso_studio_attivo:
             entry['studio'] = {k: str(round(float(v), 2)) for k, v in saldi.get('studio', {}).items()}
         employees_json.append(entry)
 

@@ -39,6 +39,7 @@ venv/
 *.sqlite3
 *.csv
 .playwright-mcp/*
+*.png
 
 # Static e media (se generati da collectstatic)
 staticfiles/
