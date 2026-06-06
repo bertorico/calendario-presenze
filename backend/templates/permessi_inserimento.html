@@ -435,13 +435,23 @@
       container.querySelectorAll('.tipo-pill-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.value === value);
       });
-      // Propaga l'evento change per auto-orario ferie/104
+      sel.dispatchEvent(new Event('change'));
+    }
+
+    function deselectAll() {
+      sel.value = '';
+      container.querySelectorAll('.tipo-pill-btn').forEach(btn => btn.classList.remove('active'));
       sel.dispatchEvent(new Event('change'));
     }
 
     container.addEventListener('click', function (e) {
       const btn = e.target.closest('.tipo-pill-btn');
-      if (btn) selectPill(btn.dataset.value);
+      if (!btn) return;
+      if (btn.classList.contains('active')) {
+        deselectAll();
+      } else {
+        selectPill(btn.dataset.value);
+      }
     });
 
     // Pre-selezione se c'è già un valore (es. re-render dopo errore)

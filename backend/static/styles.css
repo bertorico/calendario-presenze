@@ -788,18 +788,17 @@ label {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  border: 1.5px solid var(--pill-border);
-  color: var(--pill-text);
+  border: 1.5px solid #3a3a4a;
+  color: #e0e0e0;
   background: transparent;
   font-family: "Jost", sans-serif;
   letter-spacing: 0.4px;
   transition: all 0.18s ease;
-  opacity: 0.45;
   line-height: 1.4;
 }
 
 .tipo-pill-btn:hover {
-  opacity: 0.8;
+  border-color: var(--pill-border);
   background: var(--pill-bg);
   transform: translateY(-1px);
 }
@@ -808,7 +807,6 @@ label {
   background: var(--pill-bg);
   border-color: var(--pill-border);
   color: var(--pill-text);
-  opacity: 1;
   box-shadow: 0 2px 10px rgba(0,0,0,0.35);
   transform: translateY(-1px);
 }
