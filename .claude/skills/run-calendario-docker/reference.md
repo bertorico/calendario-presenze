@@ -198,6 +198,7 @@ calendario_docker/
 - `CalendarioException`: base exception
 - `SaldoInsufficienteError`: stores tipo_permesso, saldo_attuale, ore_richieste (attualmente non usata)
 - `PermessoSovrappostoError`: stores data, orario_esistente
+- `PermessoDiversoTipoError`: stores data, tipo_esistente_display — sollevata quando si tenta di inserire un permesso di tipo diverso in un giorno che ne ha già uno di altro tipo
 - `DataNonValidaError`, `OrarioNonValidoError`: validazioni temporali
 - `PermissioneNegataError`: stores azione
 
@@ -335,6 +336,19 @@ URLs root (`app/urls.py`):
 - `select_related()` e `prefetch_related()` per ottimizzazione query
 - Migrazioni attuali: 0001 (initial) → 0010 (permesso_studio)
 
+### Regola tipo permesso nello stesso giorno (invariante di dominio)
+
+Un dipendente può avere più permessi nello stesso giorno **solo se sono dello stesso tipo**. Due tipi diversi nello stesso giorno sono sempre vietati.
+
+| Scenario | Comportamento |
+|---|---|
+| Stesso tipo, orari non sovrapposti | ✅ Permesso |
+| Stesso tipo, stessi orari | ❌ Bloccato (duplicato esatto) |
+| Stesso tipo, orari sovrapposti | ❌ Bloccato (`PermessoSovrappostoError`) |
+| Tipo diverso, qualsiasi orario | ❌ Bloccato (`PermessoDiversoTipoError`) |
+
+Implementato in doppio: `models.py` → `clean()` (righe ~143-157) e `permessi_service.py` → `verifica_sovrapposizione()`.
+
 ### Debugging permessi (se i permessi non si salvano)
 1. Controllare logs container: `docker compose logs -f web`
 2. Verificare validazione in `models.py` (metodo `clean()`)
@@ -343,6 +357,7 @@ URLs root (`app/urls.py`):
 5. Testare form validation nel browser (DevTools Console)
 6. Controllare sovrapposizioni orarie con permessi esistenti
 7. Verificare che la data non sia weekend/festivita per ferie/rol/exfest/104/studio
+8. Verificare che non esista già un permesso di **tipo diverso** nello stesso giorno
 
 ---
 
