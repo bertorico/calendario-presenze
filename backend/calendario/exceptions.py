@@ -38,16 +38,16 @@ class PermessoSovrappostoError(CalendarioException):
         super().__init__(message)
 
 
-class PermessoDuplicatoTipoError(CalendarioException):
-    """Errore quando esiste già un permesso dello stesso tipo nello stesso giorno."""
+class PermessoDiversoTipoError(CalendarioException):
+    """Errore quando esiste già un permesso di tipo diverso nello stesso giorno."""
 
-    def __init__(self, data, tipo_display):
+    def __init__(self, data, tipo_esistente_display):
         self.data = data
-        self.tipo_display = tipo_display
+        self.tipo_esistente_display = tipo_esistente_display
         message = (
-            f"Esiste già un permesso di tipo '{tipo_display}' "
-            f"per il {data.strftime('%d/%m/%Y')}. "
-            "Non è possibile inserire lo stesso tipo di permesso due volte nello stesso giorno."
+            f"Il giorno {data.strftime('%d %m')} hai già un permesso di tipo "
+            f"'{tipo_esistente_display}'. "
+            "\n Non è possibile inserire due tipi di permesso diversi nello stesso giorno."
         )
         super().__init__(message)
 

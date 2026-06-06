@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from ..models import PermessiRichiesta, Employee, Festivita
 from ..exceptions import (
     PermessoSovrappostoError,
-    PermessoDuplicatoTipoError,
+    PermessoDiversoTipoError,
     CalendarioException
 )
 from ..utils import load_festivita, is_giorno_lavorativo
@@ -40,15 +40,18 @@ class PermessiService:
             PermessoSovrappostoError: Se esiste un permesso con orari sovrapposti
             ValidationError: Se esiste un permesso con orari identici (duplicato)
         """
-        # Controllo stesso tipo nello stesso giorno
+        # Controllo tipo diverso nello stesso giorno
         if leave_type:
-            qs = PermessiRichiesta.objects.filter(employee=employee, date=data, leave_type=leave_type)
+            qs = PermessiRichiesta.objects.filter(
+                employee=employee, date=data
+            ).exclude(leave_type=leave_type)
             if exclude_id:
                 qs = qs.exclude(id=exclude_id)
             if qs.exists():
+                existing = qs.first()
                 from ..constants import LEAVE_TYPES
-                tipo_display = dict(LEAVE_TYPES).get(leave_type, leave_type)
-                raise PermessoDuplicatoTipoError(data, tipo_display)
+                tipo_esistente_display = dict(LEAVE_TYPES).get(existing.leave_type, existing.leave_type)
+                raise PermessoDiversoTipoError(data, tipo_esistente_display)
 
         permessi_esistenti = PermessiRichiesta.objects.filter(
             employee=employee,
