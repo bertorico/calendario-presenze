@@ -108,9 +108,9 @@
           </div>
 
           <div class="type-field-full">
-            <label for="id_leave_type" class="field-label">Tipo</label>
+            <label class="field-label">Tipo</label>
             {{ form.leave_type|add_class:"form-select-compact" }}
-            <div id="tipo-badge" class="tipo-badge-wrap"></div>
+            <div id="tipo-pills-container" class="tipo-pills-grid"></div>
             {% if form.leave_type.errors %}
               <div class="error-text">
                 {% for error in form.leave_type.errors %}
@@ -396,7 +396,7 @@
   });
 </script>
 
-<!-- Badge colore tipo permesso -->
+<!-- Pill selector tipo permesso -->
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const TIPO_COLORS = {
@@ -410,25 +410,42 @@
       studio:        { bg: '#2d0d3d', border: '#5a1a7a', text: '#ce93d8', label: 'P. Studio' },
     };
 
-    const sel   = document.getElementById('id_leave_type');
-    const badge = document.getElementById('tipo-badge');
+    const sel       = document.getElementById('id_leave_type');
+    const container = document.getElementById('tipo-pills-container');
 
-    function aggiornaBadge() {
-      const val = sel.value;
-      const cfg = TIPO_COLORS[val];
-      if (!cfg) {
-        badge.innerHTML = '';
-        return;
-      }
-      badge.innerHTML = `<span class="tipo-pill" style="
-        background:${cfg.bg};
-        border:1px solid ${cfg.border};
-        color:${cfg.text};
-      ">${cfg.label}</span>`;
+    // Nascondi il select nativo (rimane per la submission del form)
+    sel.style.display = 'none';
+
+    // Crea le pill per ogni opzione con valore
+    Array.from(sel.options).filter(o => o.value).forEach(opt => {
+      const cfg = TIPO_COLORS[opt.value] || { bg: '#2a2a2a', border: '#555', text: '#ccc', label: opt.text };
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tipo-pill-btn';
+      btn.dataset.value = opt.value;
+      btn.textContent = cfg.label || opt.text;
+      btn.style.setProperty('--pill-bg',     cfg.bg);
+      btn.style.setProperty('--pill-border', cfg.border);
+      btn.style.setProperty('--pill-text',   cfg.text);
+      container.appendChild(btn);
+    });
+
+    function selectPill(value) {
+      sel.value = value;
+      container.querySelectorAll('.tipo-pill-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === value);
+      });
+      // Propaga l'evento change per auto-orario ferie/104
+      sel.dispatchEvent(new Event('change'));
     }
 
-    sel.addEventListener('change', aggiornaBadge);
-    aggiornaBadge();
+    container.addEventListener('click', function (e) {
+      const btn = e.target.closest('.tipo-pill-btn');
+      if (btn) selectPill(btn.dataset.value);
+    });
+
+    // Pre-selezione se c'è già un valore (es. re-render dopo errore)
+    if (sel.value) selectPill(sel.value);
   });
 </script>
 
