@@ -1765,14 +1765,14 @@ select:focus {
   border: 1px solid rgba(255, 193, 7, 0.5) !important;
   color: #ffc107 !important;
   border-radius: 6px !important;
-  padding: 4px 10px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+  padding: 5px 9px !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
   text-decoration: none !important;
   transition: all 0.2s ease !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  justify-content: center !important;
 }
 
 .btn-tbl-edit:hover {
@@ -1788,14 +1788,14 @@ select:focus {
   border: 1px solid rgba(204, 68, 68, 0.5) !important;
   color: #e07070 !important;
   border-radius: 6px !important;
-  padding: 4px 10px !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+  padding: 5px 9px !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
   text-decoration: none !important;
   transition: all 0.2s ease !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  justify-content: center !important;
 }
 
 .btn-tbl-delete:hover {
