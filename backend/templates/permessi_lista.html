@@ -80,7 +80,7 @@
             <th>Ore</th>
             <th>Tipo</th>
             <th>Note</th>
-            <th>Azioni</th>
+            {% if user.is_superuser %}<th>Azioni</th>{% endif %}
           </tr>
         </thead>
         <tbody>
@@ -93,14 +93,16 @@
             <td>{{ lr.hours|to_hm }}</td>
             <td><span class="badge-leave badge-leave-{{ lr.leave_type }}">{{ lr.get_leave_type_display }}</span></td>
             <td class="pl-note">{{ lr.note|truncatechars:40 }}</td>
+            {% if user.is_superuser %}
             <td class="text-nowrap">
               <a href="{% url 'permesso_modifica' lr.pk %}" class="btn-tbl-edit"><i class="bi bi-pencil"></i></a>
               <a href="{% url 'permesso_elimina' lr.pk %}" class="btn-tbl-delete ms-1"><i class="bi bi-trash"></i></a>
             </td>
+            {% endif %}
           </tr>
           {% empty %}
           <tr>
-            <td colspan="{% if user.is_superuser %}8{% else %}7{% endif %}" class="pl-empty-state">
+            <td colspan="{% if user.is_superuser %}8{% else %}6{% endif %}" class="pl-empty-state">
               Nessun permesso trovato per i filtri selezionati.
             </td>
           </tr>
