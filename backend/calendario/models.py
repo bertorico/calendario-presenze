@@ -140,12 +140,13 @@ class PermessiRichiesta(models.Model):
                     "Se vuoi modificarlo, elimina quello esistente."
                 )
 
-        # Verifica tipo diverso nello stesso giorno
-        if employee and self.date and self.leave_type:
+        # Verifica tipo diverso nello stesso giorno.
+        # Il tipo '104' può coesistere con qualsiasi altro tipo.
+        if employee and self.date and self.leave_type and self.leave_type != '104':
             tipo_diverso = PermessiRichiesta.objects.filter(
                 employee=employee,
                 date=self.date
-            ).exclude(leave_type=self.leave_type)
+            ).exclude(leave_type=self.leave_type).exclude(leave_type='104')
             if self.pk:
                 tipo_diverso = tipo_diverso.exclude(pk=self.pk)
             if tipo_diverso.exists():

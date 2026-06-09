@@ -40,11 +40,12 @@ class PermessiService:
             PermessoSovrappostoError: Se esiste un permesso con orari sovrapposti
             ValidationError: Se esiste un permesso con orari identici (duplicato)
         """
-        # Controllo tipo diverso nello stesso giorno
-        if leave_type:
+        # Controllo tipo diverso nello stesso giorno.
+        # Il tipo '104' può coesistere con qualsiasi altro tipo.
+        if leave_type and leave_type != '104':
             qs = PermessiRichiesta.objects.filter(
                 employee=employee, date=data
-            ).exclude(leave_type=leave_type)
+            ).exclude(leave_type=leave_type).exclude(leave_type='104')
             if exclude_id:
                 qs = qs.exclude(id=exclude_id)
             if qs.exists():
