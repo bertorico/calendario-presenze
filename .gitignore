@@ -40,6 +40,9 @@ venv/
 *.csv
 .playwright-mcp/*
 *.png
+# Logo placeholder generici (tracciati come esempio per chi clona il repo)
+!backend/media/img/logo.png
+!backend/media/img/logo_sfondo.png
 
 # Static e media (se generati da collectstatic)
 staticfiles/

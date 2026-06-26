@@ -1501,7 +1501,7 @@ def export_presenze_excel(request):
     fill_weekend_cella = PatternFill(start_color="FFF3CD", end_color="FFF3CD", fill_type="solid")   # grigio chiaro celle weekend
 
     # Intestazione: Titolo
-    ws_presenze['A1'] = f"Presenze Citius - {MONTHS_IT[mese]} {anno}"
+    ws_presenze['A1'] = f"Presenze - {MONTHS_IT[mese]} {anno}"
     ws_presenze['A1'].font = Font(bold=True, size=14)
     ws_presenze['A1'].alignment = left_align
 
@@ -1842,7 +1842,7 @@ def export_presenze_excel(request):
     response = HttpResponse(
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     )
-    filename = f"presenze_citius_{MONTHS_IT[mese]}_{anno}.xlsx"
+    filename = f"presenze_{MONTHS_IT[mese]}_{anno}.xlsx"
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
 
     wb.save(response)

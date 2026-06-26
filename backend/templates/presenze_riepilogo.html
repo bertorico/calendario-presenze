@@ -1,23 +1,22 @@
 {% extends 'main/base.html' %}
 {% load static decimal_filters %}
-{% block title %}Presenze Citius{% endblock %}
+{% block title %}Calendario Presenze{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'media.css' %}">
 
 <div class="container-fluid div-presenze">
     <div class="div-presenze2">
-      <!-- img citius -->
       <div class="img-wrapper">
-          <img src="{% static 'img/citius_sfondo.png' %}" alt="Logo Citius" class="img-citius blurred">
-          <img src="{% static 'img/citius.png' %}" alt="Logo Citius" class="img-citius clear">
+          <img src="{% static 'img/logo_sfondo.png' %}" alt="Logo azienda" class="img-citius blurred">
+          <img src="{% static 'img/logo.png' %}" alt="Logo azienda" class="img-citius clear">
       </div>
 
 
       <!-- INTESTAZIONE -->
       <div class="div-intestazione-presenze">
 
-          <h2 class="h2-presenze jost-font"><strong> Presenze Citius<br>{{ mese_nome }} {{ anno }} </strong></h2>
+          <h2 class="h2-presenze jost-font"><strong> Calendario Presenze<br>{{ mese_nome }} {{ anno }} </strong></h2>
           <form method="get" class="row g-2 mb-3" id="filter-form">
               <div class="col-auto">
                   <select name="mese" class="form-select">
